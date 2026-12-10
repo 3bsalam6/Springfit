@@ -1,3 +1,25 @@
 spring:
   application:
     name: booking-service
+
+  datasource:
+    url: jdbc:sqlserver://localhost:1433;databaseName=Springfit;encrypt=true;trustServerCertificate=true
+    username: spring_app
+    password: SPRING
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+
+
+
+eureka:
+  client:
+    enabled: false
+    service-url:
+      defaultZone: http://localhost:8761/eureka/

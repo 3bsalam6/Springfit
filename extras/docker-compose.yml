@@ -1,15 +1,14 @@
 services:
-  postgres:
-    image: postgres:16-alpine
-    container_name: springfit-postgres
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: springfit-sqlserver
     environment:
-      POSTGRES_USER: springfit
-      POSTGRES_PASSWORD: springfit_pass
-      POSTGRES_DB: springfit_users
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong@Password123"
     ports:
-      - "5432:5432"
+      - "1433:1433"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - sqlserver_data:/var/opt/mssql
 
 volumes:
-  postgres_data:
+  sqlserver_data:

@@ -5,9 +5,10 @@ spring:
   application:
     name: user-service
   datasource:
-    url: jdbc:postgresql://localhost:5432/springfit_users
-    username: springfit
-    password: springfit_pass
+    url: jdbc:sqlserver://localhost:1433;databaseName=springfit_users;encrypt=true;trustServerCertificate=true
+    username: sa
+    password: YourStrong@Password123
+    driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver
   jpa:
     hibernate:
       ddl-auto: update

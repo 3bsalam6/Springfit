@@ -1,10 +1,12 @@
 package com.springfit.booking_service.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.springfit.booking_service.entity.BookingStatus;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public class BookingResponse {
 
 

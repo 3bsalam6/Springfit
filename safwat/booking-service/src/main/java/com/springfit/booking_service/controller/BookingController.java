@@ -5,6 +5,10 @@ import com.springfit.booking_service.dto.BookingResponse;
 import com.springfit.booking_service.entity.Booking;
 import com.springfit.booking_service.exception.ApiException;
 import com.springfit.booking_service.service.BookingService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,6 +20,7 @@ import java.util.List;
 
 @RestController
 @RequestMapping("/api/bookings")
+@Tag(name = "Bookings", description = "Booking management APIs")
 public class BookingController {
 
     private final BookingService bookingService;
@@ -47,10 +52,19 @@ public class BookingController {
     }
 
     @PostMapping
+    @Operation(summary = "Create a new booking")
+    @ApiResponses({
+            @ApiResponse(responseCode = "201", description = "Booking created successfully"),
+            @ApiResponse(responseCode = "400", description = "Invalid request"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "404", description = "Class not found"),
+            @ApiResponse(responseCode = "409", description = "Booking conflict"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     public ResponseEntity<BookingResponse> createBooking(
             @AuthenticationPrincipal Long userId,
             Authentication authentication,
-            @Valid @RequestBody BookingRequest bookingreq){
+            @Valid @RequestBody BookingRequest bookingreq) {
 
         Booking savedBooking = bookingService.createBooking(userId, bookingreq.getClassId(), extractToken(authentication));
 
@@ -58,14 +72,20 @@ public class BookingController {
     }
 
     @GetMapping
+    @Operation(summary = "Get bookings for the current user or all bookings for admin")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Bookings retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     public ResponseEntity<List<BookingResponse>> getBookings(
             @AuthenticationPrincipal Long userId,
-            Authentication authentication){
+            Authentication authentication) {
 
         List<Booking> bookings;
-        if (isAdmin(authentication)){
+        if (isAdmin(authentication)) {
             bookings = bookingService.getAllBookings();
-        }else {
+        } else {
             bookings = bookingService.getUserBookings(userId);
         }
 
@@ -73,6 +93,14 @@ public class BookingController {
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get a booking by ID")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Booking retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Access denied"),
+            @ApiResponse(responseCode = "404", description = "Booking not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     public ResponseEntity<BookingResponse> getBooking(
             @PathVariable Long id,
             @AuthenticationPrincipal Long userId,
@@ -86,6 +114,13 @@ public class BookingController {
     }
 
     @GetMapping("/class/{classId}")
+    @Operation(summary = "Get all bookings for a specific class")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Class bookings retrieved successfully"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "404", description = "Class not found"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     public ResponseEntity<List<BookingResponse>> getClassBookings(@PathVariable Long classId) {
 
         List<BookingResponse> result = bookingService.getClassBookings(classId)
@@ -96,6 +131,15 @@ public class BookingController {
     }
 
     @PatchMapping("/{id}/cancel")
+    @Operation(summary = "Cancel a booking")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200", description = "Booking cancelled successfully"),
+            @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Access denied"),
+            @ApiResponse(responseCode = "404", description = "Booking not found"),
+            @ApiResponse(responseCode = "409", description = "Booking cannot be cancelled"),
+            @ApiResponse(responseCode = "500", description = "Internal server error")
+    })
     public ResponseEntity<BookingResponse> cancelBooking(
             @PathVariable Long id,
             @AuthenticationPrincipal Long userId,

@@ -23,6 +23,22 @@ import java.util.List;
 public class BookingController {
     private final BookingService bookingService;
 
+    //helper function to transform booking to booking response
+    private BookingResponse toResponse(Booking booking) {
+        BookingResponse response = new BookingResponse();
+
+        response.setId(booking.getId());
+        response.setUserId(booking.getUserId());
+        response.setClassId(booking.getClassId());
+        response.setClassStartsAt(booking.getClassStartsAt());
+        response.setStatus(booking.getStatus());
+        response.setCreatedAt(booking.getCreatedAt());
+        response.setUpdatedAt(booking.getUpdatedAt());
+        response.setCancelledAt(booking.getCancelledAt());
+
+        return response;
+    }
+
     public BookingController(BookingService bookingService) {
         this.bookingService = bookingService;
     }
@@ -31,18 +47,11 @@ public class BookingController {
     public ResponseEntity<BookingResponse> createBooking(@AuthenticationPrincipal Long userId, @Valid @RequestBody BookingRequest bookingreq){
 
         //create and save a new booking
-        //dummy user id , will get it from jwt
+        //dummy time, will get it from other microservice
         Booking savedBooking = bookingService.createBooking(userId  , bookingreq.getClassId() , LocalDateTime.now().plusDays(1)); //bookingreq.getClassStartsAt()
 
-        BookingResponse response = new BookingResponse();
+        BookingResponse response = toResponse(savedBooking);
 
-        response.setId(savedBooking.getId());
-        response.setUserId(savedBooking.getUserId());
-        response.setClassId(savedBooking.getClassId());
-        response.setClassStartsAt(savedBooking.getClassStartsAt());
-        response.setStatus(savedBooking.getStatus());
-        response.setCreatedAt(savedBooking.getCreatedAt());
-        response.setCancelledAt(savedBooking.getCancelledAt());
 
 
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -50,12 +59,9 @@ public class BookingController {
     }
 
     @GetMapping
-    public ResponseEntity<List<Booking>> getBookings(
-            @AuthenticationPrincipal Long userId,
-            Authentication authentication) {
+    public ResponseEntity<List<BookingResponse>> getBookings(@AuthenticationPrincipal Long userId, Authentication authentication) {
 
-        boolean isAdmin = authentication.getAuthorities().stream()
-                .anyMatch(authority ->
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority ->
                         authority.getAuthority().equals("ROLE_ADMIN"));
 
         List<Booking> bookings;
@@ -66,7 +72,11 @@ public class BookingController {
             bookings = bookingService.getUserBookings(userId);
         }
 
-        return ResponseEntity.ok(bookings);
+        List<BookingResponse> response = bookings.stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @GetMapping("/{id}")
@@ -89,11 +99,11 @@ public class BookingController {
 
         List<Booking> bookings = bookingService.getClassBookings(classId);
 
-        return ResponseEntity.ok(bookings);
+        return ResponseEntity.status(HttpStatus.OK).body(bookings);
     }
 
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<Booking> cancelBooking(@PathVariable Long id, @AuthenticationPrincipal Long userId, Authentication authentication) {
+    public ResponseEntity<BookingResponse> cancelBooking(@PathVariable Long id, @AuthenticationPrincipal Long userId, Authentication authentication) {
 
         boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority ->
                         authority.getAuthority().equals("ROLE_ADMIN"));
@@ -101,8 +111,9 @@ public class BookingController {
 
 
         Booking cancelledBooking = bookingService.cancelBooking(id, userId , isAdmin);
+        BookingResponse result = toResponse(cancelledBooking);
 
-        return ResponseEntity.ok(cancelledBooking);
+        return ResponseEntity.status(HttpStatus.OK).body(result);
     }
 
 

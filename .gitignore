@@ -29,3 +29,6 @@ buildNumber.properties
 Thumbs.db
 .env
 *.local
+target/
+data/
+.idea/

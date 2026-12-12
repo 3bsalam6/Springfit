@@ -31,8 +31,8 @@ public class BookingService {
 
     @Transactional
     public Booking createBooking(Long userId, Long classId, String bearerToken) {
-        boolean alreadyBooked = bookingRepository.existsByUserIdAndClassIdAndStatus(
-                userId, classId, BookingStatus.CONFIRMED);
+
+        boolean alreadyBooked = bookingRepository.existsByUserIdAndClassIdAndStatus(userId, classId, BookingStatus.CONFIRMED);
         if (alreadyBooked) {
             throw new ApiException("You already have a booking for this class", HttpStatus.CONFLICT);
         }
@@ -69,6 +69,7 @@ public class BookingService {
     }
 
     public List<Booking> getUserBookings(Long userId) {
+
         return bookingRepository.findByUserId(userId);
     }
 

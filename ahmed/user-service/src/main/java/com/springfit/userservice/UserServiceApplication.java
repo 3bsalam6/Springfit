@@ -17,7 +17,7 @@ public class UserServiceApplication {
     }
 
     @Bean
-    CommandLineRunner seedAdmin(UserRepository userRepository, PasswordEncoder encoder) {
+    CommandLineRunner seedDefaultUsers(UserRepository userRepository, PasswordEncoder encoder) {
         return args -> {
             if (!userRepository.existsByEmailIgnoreCase("admin@springfit.com")) {
                 userRepository.save(new User(
@@ -25,6 +25,14 @@ public class UserServiceApplication {
                         "admin@springfit.com",
                         encoder.encode("Admin@123"),
                         Role.ADMIN
+                ));
+            }
+            if (!userRepository.existsByEmailIgnoreCase("coach@springfit.com")) {
+                userRepository.save(new User(
+                        "Coach",
+                        "coach@springfit.com",
+                        encoder.encode("Coach@123"),
+                        Role.COACH
                 ));
             }
         };

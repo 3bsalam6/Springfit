@@ -9,6 +9,7 @@ import com.springfit.membershipservice.exception.DuplicateResourceException;
 import com.springfit.membershipservice.exception.ResourceNotFoundException;
 
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.security.access.AccessDeniedException;
 
 import java.util.List;
 
@@ -113,12 +114,16 @@ public class MembershipService {
             );
     }
 
-    public void cancelMembership(Long membershipId) {
+    public void cancelMembership(Long membershipId, Long requesterId, boolean isAdmin) {
 
         Membership membership = membershipRepository.findById(membershipId)
             .orElseThrow(() ->
                     new ResourceNotFoundException(
                             "Membership not found"));
+
+        if (!isAdmin && !membership.getUserId().equals(requesterId)) {
+            throw new AccessDeniedException("You can only cancel your own membership");
+        }
 
         if (membership.getStatus() != MembershipStatus.ACTIVE) {
         throw new IllegalArgumentException(
@@ -130,11 +135,15 @@ public class MembershipService {
         membershipRepository.save(membership);
     }
 
-    public MembershipResponse renewMembership(Long membershipId) {
+    public MembershipResponse renewMembership(Long membershipId, Long requesterId, boolean isAdmin) {
 
         Membership membership = membershipRepository.findById(membershipId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException("Membership not found"));
+
+        if (!isAdmin && !membership.getUserId().equals(requesterId)) {
+            throw new AccessDeniedException("You can only renew your own membership");
+        }
 
         if (membership.getStatus() == MembershipStatus.CANCELLED) {
             throw new IllegalArgumentException(

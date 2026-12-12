@@ -69,7 +69,7 @@ public class MembershipPlanService {
    public void deactivatePlan(Long id) {
         MembershipPlan plan = repository.findById(id)
             .orElseThrow(() ->
-                    new RuntimeException("Membership plan not found"));
+                    new ResourceNotFoundException("Membership plan not found"));
 
         plan.setActive(false);
 

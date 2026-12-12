@@ -33,11 +33,18 @@ public class SecurityConfig {
                         session.sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 )
                 .authorizeHttpRequests(auth -> auth
+
+                        // members only can create bookings
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("MEMBER")
+
                         .requestMatchers(HttpMethod.GET, "/api/bookings").hasAnyRole("MEMBER", "ADMIN")
+
                         .requestMatchers("/api/bookings/class/**").hasAnyRole("COACH", "ADMIN")
+
                         .requestMatchers(HttpMethod.PATCH, "/api/bookings/*/cancel").hasAnyRole("MEMBER", "ADMIN")
+
                         .requestMatchers("/api/bookings/*").hasAnyRole("MEMBER", "ADMIN")
+
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex

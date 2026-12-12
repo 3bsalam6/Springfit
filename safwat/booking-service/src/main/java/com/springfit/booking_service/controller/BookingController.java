@@ -48,7 +48,7 @@ public class BookingController {
 
         //create and save a new booking
         //dummy time, will get it from other microservice
-        Booking savedBooking = bookingService.createBooking(userId  , bookingreq.getClassId() , LocalDateTime.now().plusDays(1)); //bookingreq.getClassStartsAt()
+        Booking savedBooking = bookingService.createBooking(userId  , bookingreq.getClassId() , LocalDateTime.now().plusDays(1)); //TODO: WAIT FOR THE CLASS MICROSERVICE TO FINISH TO FETCH THE TIME
 
         BookingResponse response = toResponse(savedBooking);
 

@@ -8,6 +8,7 @@ import com.springfit.booking_service.exception.ApiException;
 import com.springfit.booking_service.repository.BookingRepository;
 import jakarta.transaction.Transactional;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -77,8 +78,15 @@ public class BookingService {
                 .orElseThrow(() ->
                         new ApiException("Booking not found", HttpStatus.NOT_FOUND));
 
-        // A user can only cancel their own booking
-        if (!booking.getUserId().equals(userId)) {
+        // a user can only cancel their own booking , or any admin
+        boolean isAdmin = SecurityContextHolder.getContext()
+                .getAuthentication()
+                .getAuthorities()
+                .stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        if (!isAdmin && !booking.getUserId().equals(userId)) {
             throw new ApiException(
                     "You are not allowed to cancel this booking",
                     HttpStatus.FORBIDDEN

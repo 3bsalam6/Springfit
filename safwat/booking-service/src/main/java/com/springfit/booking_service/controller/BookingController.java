@@ -79,5 +79,15 @@ public class BookingController {
         return ResponseEntity.ok(bookings);
     }
 
+    @PatchMapping("/{id}/cancel")
+    public ResponseEntity<Booking> cancelBooking(
+            @PathVariable Long id,
+            @AuthenticationPrincipal Long userId) {
+
+        Booking cancelledBooking = bookingService.cancelBooking(id, userId);
+
+        return ResponseEntity.ok(cancelledBooking);
+    }
+
 
 }

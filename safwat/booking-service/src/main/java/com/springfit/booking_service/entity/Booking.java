@@ -1,48 +1,57 @@
 package com.springfit.booking_service.entity;
 
-
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 
+@Schema(description = "Entity representing a class booking")
 @Entity
 @Table(name = "bookings")
 public class Booking {
 
+    @Schema(description = "Unique booking ID", example = "1")
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Schema(description = "ID of the user who made the booking", example = "5")
     @Column(nullable = false)
     private Long userId;
 
+    @Schema(description = "ID of the booked class", example = "2")
     @Column(nullable = false)
     private Long classId;
 
+    @Schema(description = "Date and time when the class starts", example = "2026-12-15T18:00:00")
     @Column(nullable = false)
     private LocalDateTime classStartsAt;
 
-    @Column(nullable = false , updatable = false) //cant be updated (logically so that it doesnt fake the time it was created at)
+    @Schema(description = "Date and time when the booking was created", example = "2026-12-12T20:00:00")
+    @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
+    @Schema(description = "Current booking status", example = "CONFIRMED")
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false , length = 20)
+    @Column(nullable = false, length = 20)
     private BookingStatus status;
 
+    @Schema(description = "Date and time when the booking was last updated", example = "2026-12-12T20:30:00")
     @Column(nullable = false)
     private LocalDateTime updatedAt;
 
-    @Column //nullable , not all bookings are cancelled (اكيد يعني)
+    @Schema(description = "Date and time when the booking was cancelled", example = "2026-12-12T20:45:00")
+    @Column
     private LocalDateTime cancelledAt;
 
+    @Schema(description = "Version used for optimistic locking", example = "0")
     @Version
     private Long version;
 
     public Booking() {
     }
 
-
-    @PrePersist //works only when the object/record/row is created and inserted in the db
+    @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now();
 
@@ -53,8 +62,8 @@ public class Booking {
         }
     }
 
-    @PreUpdate //works on update , etc
-    protected void onUpdate(){
+    @PreUpdate
+    protected void onUpdate() {
         updatedAt = LocalDateTime.now();
     }
 

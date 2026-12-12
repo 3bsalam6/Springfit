@@ -7,6 +7,7 @@ import com.springfit.booking_service.dto.BookingResponse;
 import com.springfit.booking_service.entity.Booking;
 import com.springfit.booking_service.exception.ApiException;
 import com.springfit.booking_service.service.BookingService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -27,7 +28,7 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity<BookingResponse> createBooking(@AuthenticationPrincipal Long userId, @RequestBody BookingRequest bookingreq){
+    public ResponseEntity<BookingResponse> createBooking(@AuthenticationPrincipal Long userId, @Valid @RequestBody BookingRequest bookingreq){
 
         //create and save a new booking
         //dummy user id , will get it from jwt

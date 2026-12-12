@@ -58,7 +58,6 @@ public class BookingService {
 
     public Booking getBooking(Long id){
 
-        //todo(verify userid and get only a booking if its his)
 
         return bookingRepository.findById(id).orElseThrow(() -> new ApiException("Booking not found", HttpStatus.NOT_FOUND));
     }
@@ -69,5 +68,43 @@ public class BookingService {
         return bookingRepository.findByClassId(classID);
     }
 
+
+
+    @Transactional
+    public Booking cancelBooking(Long bookingId, Long userId) {
+
+        Booking booking = bookingRepository.findById(bookingId)
+                .orElseThrow(() ->
+                        new ApiException("Booking not found", HttpStatus.NOT_FOUND));
+
+        // A user can only cancel their own booking
+        if (!booking.getUserId().equals(userId)) {
+            throw new ApiException(
+                    "You are not allowed to cancel this booking",
+                    HttpStatus.FORBIDDEN
+            );
+        }
+
+        // Only confirmed bookings can be cancelled
+        if (booking.getStatus() != BookingStatus.CONFIRMED) {
+            throw new ApiException(
+                    "Only confirmed bookings can be cancelled",
+                    HttpStatus.CONFLICT
+            );
+        }
+
+        // Cannot cancel after the class has started
+        if (!booking.getClassStartsAt().isAfter(LocalDateTime.now())) {
+            throw new ApiException(
+                    "Cannot cancel a booking after the class has started",
+                    HttpStatus.BAD_REQUEST
+            );
+        }
+
+        booking.setStatus(BookingStatus.CANCELLED);
+        booking.setCancelledAt(LocalDateTime.now());
+
+        return bookingRepository.save(booking);
+    }
 
 }

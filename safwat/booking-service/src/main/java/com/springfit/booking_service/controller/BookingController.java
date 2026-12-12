@@ -80,7 +80,7 @@ public class BookingController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Booking> getBooking(@PathVariable Long id , @AuthenticationPrincipal Long userId , Authentication authentication){
+    public ResponseEntity<BookingResponse> getBooking(@PathVariable Long id , @AuthenticationPrincipal Long userId , Authentication authentication){
         Booking result = bookingService.getBooking(id);
 
         boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority ->
@@ -91,15 +91,21 @@ public class BookingController {
             throw new ApiException("you are not allowed to access this booking" , HttpStatus.FORBIDDEN);
         }
 
-        return ResponseEntity.status(HttpStatus.OK).body(result);
+        BookingResponse response = toResponse(result);
+
+        return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
     @GetMapping("/class/{classId}")
-    public ResponseEntity<List<Booking>> getClassBookings(@PathVariable Long classId) {
+    public ResponseEntity<List<BookingResponse>> getClassBookings(@PathVariable Long classId) {
 
         List<Booking> bookings = bookingService.getClassBookings(classId);
 
-        return ResponseEntity.status(HttpStatus.OK).body(bookings);
+        List<BookingResponse> result = bookings.stream()
+                .map(this::toResponse)
+                .toList();
+
+        return ResponseEntity.status(HttpStatus.OK).body(result);
     }
 
     @PatchMapping("/{id}/cancel")

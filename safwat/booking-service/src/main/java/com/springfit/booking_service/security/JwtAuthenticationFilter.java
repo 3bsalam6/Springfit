@@ -50,7 +50,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     userIdClaim.longValue() <= 0 ||
                     email == null ||
                     email.isBlank() ||
-                    !("MEMBER".equals(role) || "ADMIN".equals(role))) {
+                    !("MEMBER".equals(role) || "COACH".equals(role) || "ADMIN".equals(role))) {
 
                 SecurityContextHolder.clearContext();
                 filterChain.doFilter(request, response);
@@ -62,7 +62,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(
                             userId,
-                            null,
+                            token,
                             List.of(new SimpleGrantedAuthority("ROLE_" + role))
                     );
 

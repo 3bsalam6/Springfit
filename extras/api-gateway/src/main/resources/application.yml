@@ -18,6 +18,21 @@ spring:
           predicates:
             - Path=/api/auth/**,/api/users/**
 
+        - id: membership-service
+          uri: lb://membership-service
+          predicates:
+            - Path=/api/membership-plans/**,/api/memberships/**
+
+        - id: class-service
+          uri: lb://class-service
+          predicates:
+            - Path=/api/classes/**
+
+        - id: booking-service
+          uri: lb://booking-service
+          predicates:
+            - Path=/api/bookings/**
+
 eureka:
   client:
     service-url:

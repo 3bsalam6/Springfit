@@ -23,3 +23,7 @@ eureka:
     enabled: false
     service-url:
       defaultZone: http://localhost:8761/eureka/
+
+jwt:
+  secret: SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong
+  expiration-ms: 86400000

@@ -5,10 +5,14 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.springfit.booking_service.dto.BookingRequest;
 import com.springfit.booking_service.dto.BookingResponse;
 import com.springfit.booking_service.entity.Booking;
+import com.springfit.booking_service.exception.ApiException;
 import com.springfit.booking_service.service.BookingService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -23,11 +27,11 @@ public class BookingController {
     }
 
     @PostMapping
-    public ResponseEntity<BookingResponse> createBooking(@RequestBody BookingRequest bookingreq){
+    public ResponseEntity<BookingResponse> createBooking(@AuthenticationPrincipal Long userId, @RequestBody BookingRequest bookingreq){
 
         //create and save a new booking
         //dummy user id , will get it from jwt
-        Booking savedBooking = bookingService.createBooking(121421L  , bookingreq.getClassId() , LocalDateTime.now().plusDays(1)); //bookingreq.getClassStartsAt()
+        Booking savedBooking = bookingService.createBooking(userId  , bookingreq.getClassId() , LocalDateTime.now().plusDays(1)); //bookingreq.getClassStartsAt()
 
         BookingResponse response = new BookingResponse();
 
@@ -40,21 +44,30 @@ public class BookingController {
         response.setCancelledAt(savedBooking.getCancelledAt());
 
 
-        return ResponseEntity.status(HttpStatus.CREATED).body(response);//change booking with the saved instance
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
 
     }
 
     @GetMapping("/my-bookings")
-    public ResponseEntity<List<Booking>> get_users_bookings(@RequestParam Long userId){
+    public ResponseEntity<List<Booking>> get_users_bookings(@AuthenticationPrincipal Long userId){
         //fetch user's bookings
         List<Booking> bookings = bookingService.getUserBookings(userId);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(bookings);
+        return ResponseEntity.status(HttpStatus.OK).body(bookings);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<Booking> getBooking(@PathVariable Long id){
+    public ResponseEntity<Booking> getBooking(@PathVariable Long id , @AuthenticationPrincipal Long userId , Authentication authentication){
         Booking result = bookingService.getBooking(id);
-        return ResponseEntity.status(HttpStatus.ACCEPTED).body(result);
+
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority ->
+                authority.getAuthority().equals("ROLE_ADMIN"));
+
+
+        if (!isAdmin && !result.getUserId().equals(userId)){
+            throw new ApiException("you are not allowed to access this booking" , HttpStatus.FORBIDDEN);
+        }
+
+        return ResponseEntity.status(HttpStatus.OK).body(result);
     }
 
     @GetMapping("/class/{classId}")

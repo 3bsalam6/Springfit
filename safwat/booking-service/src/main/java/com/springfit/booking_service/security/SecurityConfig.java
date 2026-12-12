@@ -34,7 +34,12 @@ public class SecurityConfig {
                 )
                 .authorizeHttpRequests(auth -> auth
 
-                        // members only can create bookings
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
+
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("MEMBER")
 
                         .requestMatchers(HttpMethod.GET, "/api/bookings").hasAnyRole("MEMBER", "ADMIN")

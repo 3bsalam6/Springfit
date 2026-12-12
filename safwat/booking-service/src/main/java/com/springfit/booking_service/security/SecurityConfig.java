@@ -34,8 +34,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("MEMBER")
 
                         // members can access their own bookings only
-                        .requestMatchers("/api/bookings/my-bookings").hasRole("MEMBER")
-
+                        .requestMatchers(HttpMethod.GET, "/api/bookings").hasAnyRole("MEMBER", "ADMIN")
                         // admins only can view all bookings belonging to a class
                         .requestMatchers("/api/bookings/class/**").hasRole("ADMIN")
 

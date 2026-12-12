@@ -56,6 +56,9 @@ public class BookingService {
 
     }
 
+    public List<Booking> getAllBookings() {
+        return bookingRepository.findAll();
+    }
 
     public Booking getBooking(Long id){
 
@@ -72,20 +75,13 @@ public class BookingService {
 
 
     @Transactional
-    public Booking cancelBooking(Long bookingId, Long userId) {
+    public Booking cancelBooking(Long bookingId, Long userId, boolean isAdmin) {
 
         Booking booking = bookingRepository.findById(bookingId)
                 .orElseThrow(() ->
                         new ApiException("Booking not found", HttpStatus.NOT_FOUND));
 
         // a user can only cancel their own booking , or any admin
-        boolean isAdmin = SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getAuthorities()
-                .stream()
-                .anyMatch(authority ->
-                        authority.getAuthority().equals("ROLE_ADMIN"));
-
         if (!isAdmin && !booking.getUserId().equals(userId)) {
             throw new ApiException(
                     "You are not allowed to cancel this booking",

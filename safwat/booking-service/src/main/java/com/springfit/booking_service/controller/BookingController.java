@@ -49,11 +49,24 @@ public class BookingController {
 
     }
 
-    @GetMapping("/my-bookings")
-    public ResponseEntity<List<Booking>> get_users_bookings(@AuthenticationPrincipal Long userId){
-        //fetch user's bookings
-        List<Booking> bookings = bookingService.getUserBookings(userId);
-        return ResponseEntity.status(HttpStatus.OK).body(bookings);
+    @GetMapping
+    public ResponseEntity<List<Booking>> getBookings(
+            @AuthenticationPrincipal Long userId,
+            Authentication authentication) {
+
+        boolean isAdmin = authentication.getAuthorities().stream()
+                .anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+        List<Booking> bookings;
+
+        if (isAdmin) {
+            bookings = bookingService.getAllBookings();
+        } else {
+            bookings = bookingService.getUserBookings(userId);
+        }
+
+        return ResponseEntity.ok(bookings);
     }
 
     @GetMapping("/{id}")
@@ -80,11 +93,14 @@ public class BookingController {
     }
 
     @PatchMapping("/{id}/cancel")
-    public ResponseEntity<Booking> cancelBooking(
-            @PathVariable Long id,
-            @AuthenticationPrincipal Long userId) {
+    public ResponseEntity<Booking> cancelBooking(@PathVariable Long id, @AuthenticationPrincipal Long userId, Authentication authentication) {
 
-        Booking cancelledBooking = bookingService.cancelBooking(id, userId);
+        boolean isAdmin = authentication.getAuthorities().stream().anyMatch(authority ->
+                        authority.getAuthority().equals("ROLE_ADMIN"));
+
+
+
+        Booking cancelledBooking = bookingService.cancelBooking(id, userId , isAdmin);
 
         return ResponseEntity.ok(cancelledBooking);
     }

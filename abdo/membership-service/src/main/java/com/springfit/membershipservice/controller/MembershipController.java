@@ -2,8 +2,11 @@ package com.springfit.membershipservice.controller;
 
 import com.springfit.membershipservice.dto.MembershipRequest;
 import com.springfit.membershipservice.dto.MembershipResponse;
+import com.springfit.membershipservice.dto.MemberErrorResponse;
 import com.springfit.membershipservice.service.MembershipService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -35,12 +38,18 @@ public class MembershipController {
     @Operation(summary = "Subscribe to a membership")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Membership created successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid request or inactive plan"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "404", description = "Membership plan not found"),
-            @ApiResponse(responseCode = "409", description = "User already has an active membership"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(responseCode = "400", description = "Invalid request or inactive plan",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Access denied",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Membership plan not found",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "User already has an active membership",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class)))
     })
     public MembershipResponse subscribe(
             @Valid @RequestBody MembershipRequest request,
@@ -57,9 +66,12 @@ public class MembershipController {
     @Operation(summary = "Get memberships by user ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Memberships retrieved successfully"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Access denied",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class)))
     })
     public List<MembershipResponse> getMembershipsByUserId(@PathVariable Long userId) {
         return service.getMembershipsByUserId(userId);
@@ -70,9 +82,12 @@ public class MembershipController {
     @Operation(summary = "Check if user has an active membership")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Membership status retrieved successfully"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Access denied",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class)))
     })
     public boolean hasActiveMembership(@PathVariable Long userId) {
         return service.hasActiveMembership(userId);
@@ -84,11 +99,16 @@ public class MembershipController {
     @Operation(summary = "Cancel a membership")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Membership cancelled successfully"),
-            @ApiResponse(responseCode = "400", description = "Membership cannot be cancelled in its current status"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "404", description = "Membership not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(responseCode = "400", description = "Membership cannot be cancelled in its current status",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Access denied",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Membership not found",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class)))
     })
     public void cancelMembership(@PathVariable Long membershipId, Authentication auth) {
         service.cancelMembership(membershipId, (Long) auth.getPrincipal(), isAdmin(auth));
@@ -99,12 +119,18 @@ public class MembershipController {
     @Operation(summary = "Renew a membership")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Membership renewed successfully"),
-            @ApiResponse(responseCode = "400", description = "Membership cannot be renewed in its current status or plan is inactive"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "404", description = "Membership not found"),
-            @ApiResponse(responseCode = "409", description = "User already has another active membership"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(responseCode = "400", description = "Membership cannot be renewed in its current status or plan is inactive",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "401", description = "Unauthorized",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "403", description = "Access denied",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "404", description = "Membership not found",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "409", description = "User already has another active membership",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class))),
+            @ApiResponse(responseCode = "500", description = "Internal server error",
+                    content = @Content(schema = @Schema(implementation = MemberErrorResponse.class)))
     })
     public MembershipResponse renewMembership(@PathVariable Long membershipId, Authentication auth) {
         return service.renewMembership(membershipId, (Long) auth.getPrincipal(), isAdmin(auth));

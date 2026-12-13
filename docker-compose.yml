@@ -1,0 +1,149 @@
+services:
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: springfit-sqlserver
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_SA_PASSWORD: "YourStrong@Password123"
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Password123' -C -Q 'SELECT 1' || /opt/mssql-tools/bin/sqlcmd -S localhost -U sa -P 'YourStrong@Password123' -Q 'SELECT 1'"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 20s
+
+  sqlserver-init:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    container_name: springfit-sqlserver-init
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    entrypoint:
+      - /bin/bash
+      - -c
+      - |
+        SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C"
+        [ -x /opt/mssql-tools18/bin/sqlcmd ] || SQLCMD="/opt/mssql-tools/bin/sqlcmd"
+        $$SQLCMD -S sqlserver -U sa -P "YourStrong@Password123" -Q "
+        IF DB_ID('springfit_users') IS NULL CREATE DATABASE springfit_users;
+        IF DB_ID('springfit_memberships') IS NULL CREATE DATABASE springfit_memberships;
+        IF DB_ID('springfit_classes') IS NULL CREATE DATABASE springfit_classes;
+        IF DB_ID('springfit_bookings') IS NULL CREATE DATABASE springfit_bookings;
+        "
+    restart: "no"
+
+  eureka-server:
+    build: ./extras/eureka-server
+    container_name: springfit-eureka
+    ports:
+      - "8761:8761"
+
+  user-service:
+    build: ./ahmed/user-service
+    container_name: springfit-user-service
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8081:8081"
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=springfit_users;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: "sa"
+      DB_PASSWORD: "YourStrong@Password123"
+      EUREKA_URL: "http://eureka-server:8761/eureka/"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
+
+  membership-service:
+    build: ./abdo/membership-service
+    container_name: springfit-membership-service
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8082:8082"
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=springfit_memberships;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: "sa"
+      DB_PASSWORD: "YourStrong@Password123"
+      EUREKA_URL: "http://eureka-server:8761/eureka/"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
+
+  class-service:
+    build: ./adham/class-service
+    container_name: springfit-class-service
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8083:8083"
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=springfit_classes;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: "sa"
+      DB_PASSWORD: "YourStrong@Password123"
+      EUREKA_URL: "http://eureka-server:8761/eureka/"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
+
+  booking-service:
+    build: ./safwat/booking-service
+    container_name: springfit-booking-service
+    depends_on:
+      sqlserver-init:
+        condition: service_completed_successfully
+      eureka-server:
+        condition: service_started
+    ports:
+      - "8084:8084"
+    environment:
+      DB_URL: "jdbc:sqlserver://sqlserver:1433;databaseName=springfit_bookings;encrypt=true;trustServerCertificate=true"
+      DB_USERNAME: "sa"
+      DB_PASSWORD: "YourStrong@Password123"
+      EUREKA_URL: "http://eureka-server:8761/eureka/"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
+
+  api-gateway:
+    build: ./extras/api-gateway
+    container_name: springfit-api-gateway
+    depends_on:
+      eureka-server:
+        condition: service_started
+      user-service:
+        condition: service_started
+      membership-service:
+        condition: service_started
+      class-service:
+        condition: service_started
+      booking-service:
+        condition: service_started
+    ports:
+      - "8080:8080"
+    environment:
+      EUREKA_URL: "http://eureka-server:8761/eureka/"
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: "http://localhost:8080"
+    container_name: springfit-frontend
+    depends_on:
+      - api-gateway
+    ports:
+      - "5173:80"
+
+volumes:
+  sqlserver_data:

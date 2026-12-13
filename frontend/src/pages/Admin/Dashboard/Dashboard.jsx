@@ -1,53 +1,48 @@
 import {
   Users,
-  UserCheck,
   CreditCard,
   CalendarCheck,
-  TrendingUp,
+  Dumbbell
 } from 'lucide-react'
-
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   CartesianGrid,
   Tooltip,
-  ResponsiveContainer,
+  ResponsiveContainer
 } from 'recharts'
-
+import { dashboardService } from '../../../services/dashboardService'
+import { useFetch } from '../../../hooks/useFetch'
+import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Dashboard.css'
 
-const stats = [
-  { title: 'Total Members', value: '1,250', change: '+12.5%', icon: Users, color: 'orange' },
-  { title: 'Active Members', value: '980', change: '+8.2%', icon: UserCheck, color: 'green' },
-  { title: 'Active Subscriptions', value: '850', change: '+5.4%', icon: CreditCard, color: 'blue' },
-  { title: "Today's Bookings", value: '124', change: '+10.1%', icon: CalendarCheck, color: 'pink' },
-]
-
-const chartData = [
-  { month: 'Jan', members: 400 },
-  { month: 'Feb', members: 550 },
-  { month: 'Mar', members: 480 },
-  { month: 'Apr', members: 700 },
-  { month: 'May', members: 650 },
-  { month: 'Jun', members: 850 },
-  { month: 'Jul', members: 980 },
-]
-
-
-
 function Dashboard() {
+  const { data, loading, error, reload } = useFetch(
+    dashboardService.getAdminDashboard,
+    null
+  )
+
+  if (loading) return <LoadingState text="Loading dashboard..." />
+  if (error) return <ErrorState message={error} onRetry={reload} />
+  if (!data) return null
+
+  const stats = [
+    { title: 'Total Users', value: data.totalUsers, change: `${data.activeUsers} active`, icon: Users, color: 'orange' },
+    { title: 'Active Subscriptions', value: data.activeSubscriptions, change: 'Memberships', icon: CreditCard, color: 'green' },
+    { title: 'Scheduled Classes', value: data.scheduledClasses, change: 'Classes', icon: Dumbbell, color: 'blue' },
+    { title: 'Confirmed Bookings', value: data.confirmedBookings, change: `${data.totalBookings} total`, icon: CalendarCheck, color: 'pink' }
+  ]
+
   return (
     <div className="dashboard">
 
       <div className="dashboard-heading">
         <div>
           <h1>Dashboard</h1>
-          <p>Here's an overview of your gym's performance.</p>
+          <p>Live overview from SpringFit microservices.</p>
         </div>
-
-      
       </div>
 
       <div className="stats-grid">
@@ -73,45 +68,29 @@ function Dashboard() {
       <div className="dashboard-chart">
         <div className="section-heading">
           <div>
-            <h3>Membership Overview</h3>
-            <p>Member growth over the last 7 months</p>
+            <h3>Classes Overview</h3>
+            <p>Distribution of classes by status</p>
           </div>
-          <span className="chart-label">Last 7 Months</span>
+          <span className="chart-label">Live Data</span>
         </div>
 
         <ResponsiveContainer width="100%" height={280}>
-          <AreaChart data={chartData}>
-            <defs>
-              <linearGradient id="memberGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#ff650d" stopOpacity={0.35} />
-                <stop offset="100%" stopColor="#ff650d" stopOpacity={0} />
-              </linearGradient>
-            </defs>
-
+          <BarChart data={data.classesByStatus}>
             <CartesianGrid stroke="#30323b" strokeDasharray="3 3" />
-            <XAxis dataKey="month" stroke="#858894" />
-            <YAxis stroke="#858894" />
+            <XAxis dataKey="name" stroke="#858894" />
+            <YAxis allowDecimals={false} stroke="#858894" />
             <Tooltip
               contentStyle={{
                 backgroundColor: '#22252e',
                 border: '1px solid #3a3d47',
                 borderRadius: '8px',
-                color: '#fff',
+                color: '#fff'
               }}
             />
-            <Area
-              type="monotone"
-              dataKey="members"
-              stroke="#ff650d"
-              strokeWidth={3}
-              fill="url(#memberGradient)"
-            />
-          </AreaChart>
+            <Bar dataKey="count" fill="#ff650d" radius={[6, 6, 0, 0]} />
+          </BarChart>
         </ResponsiveContainer>
       </div>
-
-      
-      
 
     </div>
   )

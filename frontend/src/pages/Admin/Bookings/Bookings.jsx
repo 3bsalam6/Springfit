@@ -1,18 +1,14 @@
 import { useMemo, useState } from 'react'
 import {
   Search,
-  Plus,
   Eye,
-  Pencil,
-  Trash2,
+  Ban,
   X,
   CalendarDays,
   Clock,
   Users,
   CalendarCheck,
-  Dumbbell,
-  UserRound,
-  MapPin
+  Dumbbell
 } from 'lucide-react'
 import { bookingsService } from '../../../services/bookingsService'
 import { classesService } from '../../../services/classesService'
@@ -21,153 +17,99 @@ import { useFetch } from '../../../hooks/useFetch'
 import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Bookings.css'
 
-const emptyForm = {
-  memberId: '',
-  sessionId: ''
-}
-
-const formatDate = (date) => {
-  if (!date) return '-'
-
-  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
+const formatDateTime = (iso) => {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
   })
 }
 
 function BookingsPage() {
   const bookingsState = useFetch(bookingsService.getAll)
-  const sessionsState = useFetch(classesService.getSessions)
-  const membersState = useFetch(usersService.getAll)
+  const classesState = useFetch(classesService.getAll)
+  const usersState = useFetch(usersService.getAll)
 
   const loading =
-    bookingsState.loading || sessionsState.loading || membersState.loading
+    bookingsState.loading || classesState.loading || usersState.loading
   const error =
-    bookingsState.error || sessionsState.error || membersState.error
+    bookingsState.error || classesState.error || usersState.error
 
   const reloadAll = () => {
     bookingsState.reload()
-    sessionsState.reload()
-    membersState.reload()
+    classesState.reload()
+    usersState.reload()
   }
 
-  const bookings = bookingsState.data
-  const sessions = sessionsState.data
-  const members = membersState.data
+  const enrichedBookings = useMemo(() => {
+    const userMap = new Map(usersState.data.map(u => [u.id, u]))
+    const classMap = new Map(classesState.data.map(c => [c.id, c]))
+
+    return bookingsState.data.map(b => {
+      const user = userMap.get(b.userId)
+      const cls = classMap.get(b.classId)
+      return {
+        ...b,
+        memberName: user?.fullName || `User #${b.userId}`,
+        memberEmail: user?.email || '',
+        className: cls?.name || `Class #${b.classId}`,
+        coachId: cls?.coachId
+      }
+    })
+  }, [bookingsState.data, usersState.data, classesState.data])
 
   const [search, setSearch] = useState('')
   const [classFilter, setClassFilter] = useState('All')
-  const [dateFilter, setDateFilter] = useState('')
-  const [showModal, setShowModal] = useState(false)
+  const [statusFilter, setStatusFilter] = useState('All')
   const [showDetails, setShowDetails] = useState(false)
-  const [editingBooking, setEditingBooking] = useState(null)
   const [selectedBooking, setSelectedBooking] = useState(null)
-  const [deleteBooking, setDeleteBooking] = useState(null)
-  const [form, setForm] = useState(emptyForm)
+  const [cancelBookingTarget, setCancelBookingTarget] = useState(null)
 
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  const total = bookings.length
-  const uniqueClients = new Set(bookings.map(b => b.memberName)).size
-  const uniqueClasses = new Set(bookings.map(b => b.className)).size
-
-  const selectedSession = sessions.find(
-    session => String(session.id) === form.sessionId
-  )
+  const total = enrichedBookings.length
+  const uniqueClients = new Set(enrichedBookings.map(b => b.userId)).size
+  const uniqueClasses = new Set(enrichedBookings.map(b => b.classId)).size
 
   const filteredBookings = useMemo(() => {
     const value = search.toLowerCase()
 
-    return bookings
+    return enrichedBookings
       .filter(booking => {
         const matchesSearch =
           booking.memberName?.toLowerCase().includes(value) ||
-          booking.className?.toLowerCase().includes(value) ||
-          booking.captainName?.toLowerCase().includes(value)
+          booking.className?.toLowerCase().includes(value)
 
         const matchesClass =
           classFilter === 'All' || booking.className === classFilter
 
-        const matchesDate =
-          !dateFilter || booking.sessionDate === dateFilter
+        const matchesStatus =
+          statusFilter === 'All' || booking.status === statusFilter
 
-        return matchesSearch && matchesClass && matchesDate
+        return matchesSearch && matchesClass && matchesStatus
       })
-      .sort((a, b) => new Date(b.bookingDate) - new Date(a.bookingDate))
-  }, [bookings, search, classFilter, dateFilter])
+      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+  }, [enrichedBookings, search, classFilter, statusFilter])
 
-  const closeModal = () => {
-    setShowModal(false)
-    setEditingBooking(null)
-    setForm(emptyForm)
-    setActionError('')
-  }
-
-  const openAddModal = () => {
-    setEditingBooking(null)
-    setForm(emptyForm)
-    setActionError('')
-    setShowModal(true)
-  }
-
-  const openEditModal = (booking) => {
-    setEditingBooking(booking)
-    setForm({
-      memberId: String(booking.memberId ?? ''),
-      sessionId: String(booking.sessionId ?? '')
-    })
-    setActionError('')
-    setShowModal(true)
-  }
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-
-    const selectedMember = members.find(m => String(m.id) === form.memberId)
-
-    if (!selectedMember || !selectedSession) return
-
-    const payload = {
-      memberId: selectedMember.id,
-      sessionId: selectedSession.id
-    }
+  const handleCancelBooking = async () => {
+    if (!cancelBookingTarget) return
 
     setSaving(true)
     setActionError('')
 
     try {
-      if (editingBooking) {
-        await bookingsService.update(editingBooking.id, payload)
-      } else {
-        await bookingsService.create(payload)
-      }
-
-      closeModal()
-      await bookingsState.reload()
-    } catch (err) {
-      setActionError(err.message)
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  const handleDelete = async () => {
-    if (!deleteBooking) return
-
-    setSaving(true)
-    setActionError('')
-
-    try {
-      await bookingsService.remove(deleteBooking.id)
-
-      if (selectedBooking?.id === deleteBooking.id) {
+      await bookingsService.cancel(cancelBookingTarget.id)
+      if (selectedBooking?.id === cancelBookingTarget.id) {
         setSelectedBooking(null)
         setShowDetails(false)
       }
-
-      setDeleteBooking(null)
+      setCancelBookingTarget(null)
       await bookingsState.reload()
     } catch (err) {
       setActionError(err.message)
@@ -184,14 +126,14 @@ function BookingsPage() {
   const clearFilters = () => {
     setSearch('')
     setClassFilter('All')
-    setDateFilter('')
+    setStatusFilter('All')
   }
 
   const renderTableBody = () => {
     if (loading) {
       return (
         <tr>
-          <td colSpan="7"><LoadingState text="Loading bookings..." /></td>
+          <td colSpan="6"><LoadingState text="Loading bookings..." /></td>
         </tr>
       )
     }
@@ -199,7 +141,7 @@ function BookingsPage() {
     if (error) {
       return (
         <tr>
-          <td colSpan="7"><ErrorState message={error} onRetry={reloadAll} /></td>
+          <td colSpan="6"><ErrorState message={error} onRetry={reloadAll} /></td>
         </tr>
       )
     }
@@ -207,7 +149,7 @@ function BookingsPage() {
     if (filteredBookings.length === 0) {
       return (
         <tr>
-          <td colSpan="7" className="booking-empty">
+          <td colSpan="6" className="booking-empty">
             <CalendarDays size={30} />
             <strong>No bookings found</strong>
             <span>Try changing your search or filters.</span>
@@ -234,10 +176,9 @@ function BookingsPage() {
           </div>
         </td>
 
-        <td>{booking.captainName}</td>
-        <td>{formatDate(booking.sessionDate)}</td>
-        <td>{booking.time}</td>
-        <td>{formatDate(booking.bookingDate)}</td>
+        <td>{formatDateTime(booking.classStartsAt)}</td>
+        <td>{formatDateTime(booking.createdAt)}</td>
+        <td>{booking.status}</td>
 
         <td>
           <div className="booking-actions">
@@ -249,24 +190,18 @@ function BookingsPage() {
               <Eye size={17} />
             </button>
 
-            <button
-              className="edit-action"
-              title="Edit Booking"
-              onClick={() => openEditModal(booking)}
-            >
-              <Pencil size={17} />
-            </button>
-
-            <button
-              className="delete-action"
-              title="Delete Booking"
-              onClick={() => {
-                setActionError('')
-                setDeleteBooking(booking)
-              }}
-            >
-              <Trash2 size={17} />
-            </button>
+            {booking.status === 'CONFIRMED' && (
+              <button
+                className="delete-action"
+                title="Cancel Booking"
+                onClick={() => {
+                  setActionError('')
+                  setCancelBookingTarget(booking)
+                }}
+              >
+                <Ban size={17} />
+              </button>
+            )}
           </div>
         </td>
       </tr>
@@ -279,13 +214,8 @@ function BookingsPage() {
       <div className="bookings-header">
         <div>
           <h1>Bookings Management</h1>
-          <p>Manage member reservations and track complete booking history.</p>
+          <p>View and cancel member class bookings.</p>
         </div>
-
-        <button className="booking-add-btn" onClick={openAddModal}>
-          <Plus size={18} />
-          New Booking
-        </button>
       </div>
 
       <div className="booking-stats">
@@ -335,7 +265,7 @@ function BookingsPage() {
             <Search size={18} />
             <input
               type="text"
-              placeholder="Search member, class or captain..."
+              placeholder="Search member or class..."
               value={search}
               onChange={e => setSearch(e.target.value)}
             />
@@ -350,17 +280,19 @@ function BookingsPage() {
             onChange={e => setClassFilter(e.target.value)}
           >
             <option value="All">All Classes</option>
-            {[...new Set(bookings.map(b => b.className))].map(name => (
+            {[...new Set(enrichedBookings.map(b => b.className))].map(name => (
               <option key={name} value={name}>{name}</option>
             ))}
           </select>
 
-          <input
-            type="date"
-            value={dateFilter}
-            onChange={e => setDateFilter(e.target.value)}
-            aria-label="Filter by session date"
-          />
+          <select
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+          >
+            <option value="All">All Statuses</option>
+            <option value="CONFIRMED">Confirmed</option>
+            <option value="CANCELLED">Cancelled</option>
+          </select>
 
           <button className="booking-clear-filters" onClick={clearFilters}>
             Clear Filters
@@ -378,10 +310,9 @@ function BookingsPage() {
               <tr>
                 <th>Client</th>
                 <th>Class</th>
-                <th>Captain</th>
-                <th>Session Date</th>
-                <th>Time</th>
+                <th>Class Starts</th>
                 <th>Booked On</th>
+                <th>Status</th>
                 <th>Actions</th>
               </tr>
             </thead>
@@ -390,155 +321,6 @@ function BookingsPage() {
           </table>
         </div>
       </div>
-
-      {showModal && (
-        <div className="booking-overlay" onClick={closeModal}>
-          <div className="booking-modal" onClick={e => e.stopPropagation()}>
-
-            <div className="booking-modal-header">
-              <div>
-                <h2>{editingBooking ? 'Edit Booking' : 'New Booking'}</h2>
-                <p>Select a member and a gym session.</p>
-              </div>
-
-              <button onClick={closeModal}>
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmit}>
-              <div className="booking-form-grid">
-
-                <div className="booking-form-group full-width">
-                  <label htmlFor="booking-member">
-                    <Users size={15} />
-                    Client
-                  </label>
-
-                  <select
-                    id="booking-member"
-                    value={form.memberId}
-                    onChange={e => setForm({ ...form, memberId: e.target.value })}
-                    required
-                  >
-                    <option value="">Choose a client</option>
-                    {members.map(member => (
-                      <option key={member.id} value={member.id}>
-                        {member.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="booking-form-group full-width">
-                  <label htmlFor="booking-session">
-                    <Dumbbell size={15} />
-                    Select Class Session
-                  </label>
-
-                  <select
-                    id="booking-session"
-                    value={form.sessionId}
-                    onChange={e => setForm({ ...form, sessionId: e.target.value })}
-                    required
-                  >
-                    <option value="">Choose a session</option>
-
-                    {sessions.map(session => {
-                      const bookedCount = bookings.filter(
-                        booking =>
-                          booking.sessionId === session.id &&
-                          booking.id !== editingBooking?.id
-                      ).length
-
-                      const isFull = bookedCount >= session.capacity
-
-                      return (
-                        <option
-                          key={session.id}
-                          value={session.id}
-                          disabled={isFull}
-                        >
-                          {session.className} - {formatDate(session.date)} - {session.time}
-                          {isFull ? ' (Full)' : ''}
-                        </option>
-                      )
-                    })}
-                  </select>
-                </div>
-
-              </div>
-
-              {selectedSession && (
-                <div className="booking-session-preview">
-                  <div className="booking-preview-heading">
-                    <CalendarCheck size={18} />
-                    <strong>Session Information</strong>
-                  </div>
-
-                  <div className="booking-preview-grid">
-                    <div>
-                      <span>Class</span>
-                      <strong>{selectedSession.className}</strong>
-                    </div>
-
-                    <div>
-                      <span>Captain</span>
-                      <strong>{selectedSession.captainName}</strong>
-                    </div>
-
-                    <div>
-                      <span>Date</span>
-                      <strong>{formatDate(selectedSession.date)}</strong>
-                    </div>
-
-                    <div>
-                      <span>Time</span>
-                      <strong>{selectedSession.time}</strong>
-                    </div>
-
-                    <div>
-                      <span>Location</span>
-                      <strong>{selectedSession.location}</strong>
-                    </div>
-
-                    <div>
-                      <span>Capacity</span>
-                      <strong>{selectedSession.capacity}</strong>
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {actionError && (
-                <p style={{ color: '#ff6b6b', margin: '12px 0 0' }}>
-                  {actionError}
-                </p>
-              )}
-
-              <div className="booking-modal-footer">
-                <button
-                  type="button"
-                  className="booking-cancel-btn"
-                  onClick={closeModal}
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="booking-save-btn"
-                  disabled={saving || !form.memberId || !form.sessionId}
-                >
-                  {saving
-                    ? 'Saving...'
-                    : editingBooking ? 'Save Changes' : 'Add Booking'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
 
       {showDetails && selectedBooking && (
         <div className="booking-overlay" onClick={() => setShowDetails(false)}>
@@ -558,7 +340,6 @@ function BookingsPage() {
             </div>
 
             <div className="booking-details">
-
               <div className="booking-details-person">
                 <div className="booking-avatar large">
                   {selectedBooking.memberName?.charAt(0)}
@@ -566,11 +347,11 @@ function BookingsPage() {
 
                 <div>
                   <h3>{selectedBooking.memberName}</h3>
-                  <span>Client</span>
+                  <span>{selectedBooking.memberEmail}</span>
                 </div>
 
                 <span className="booking-confirmed-label">
-                  Confirmed Booking
+                  {selectedBooking.status}
                 </span>
               </div>
 
@@ -583,28 +364,13 @@ function BookingsPage() {
                 </div>
 
                 <div className="booking-detail-row">
-                  <span><UserRound size={17} /> Captain</span>
-                  <strong>{selectedBooking.captainName}</strong>
+                  <span><CalendarDays size={17} /> Class Starts At</span>
+                  <strong>{formatDateTime(selectedBooking.classStartsAt)}</strong>
                 </div>
 
                 <div className="booking-detail-row">
-                  <span><CalendarDays size={17} /> Session Date</span>
-                  <strong>{formatDate(selectedBooking.sessionDate)}</strong>
-                </div>
-
-                <div className="booking-detail-row">
-                  <span><Clock size={17} /> Session Time</span>
-                  <strong>{selectedBooking.time}</strong>
-                </div>
-
-                <div className="booking-detail-row">
-                  <span><MapPin size={17} /> Location</span>
-                  <strong>{selectedBooking.location}</strong>
-                </div>
-
-                <div className="booking-detail-row">
-                  <span><CalendarCheck size={17} /> Booking Date</span>
-                  <strong>{formatDate(selectedBooking.bookingDate)}</strong>
+                  <span><Clock size={17} /> Booked On</span>
+                  <strong>{formatDateTime(selectedBooking.createdAt)}</strong>
                 </div>
               </div>
             </div>
@@ -621,33 +387,33 @@ function BookingsPage() {
         </div>
       )}
 
-      {deleteBooking && (
-        <div className="booking-overlay" onClick={() => setDeleteBooking(null)}>
+      {cancelBookingTarget && (
+        <div className="booking-overlay" onClick={() => setCancelBookingTarget(null)}>
           <div
             className="booking-delete-modal"
             onClick={e => e.stopPropagation()}
           >
             <div className="booking-delete-icon">
-              <Trash2 size={25} />
+              <Ban size={25} />
             </div>
 
             <button
               className="booking-delete-close"
-              onClick={() => setDeleteBooking(null)}
+              onClick={() => setCancelBookingTarget(null)}
             >
               <X size={19} />
             </button>
 
-            <h2>Delete Booking?</h2>
+            <h2>Cancel Booking?</h2>
 
             <p>
-              Are you sure you want to delete the booking for
-              <strong> {deleteBooking.memberName}</strong>?
+              Cancel booking #{cancelBookingTarget.id} for
+              <strong> {cancelBookingTarget.memberName}</strong>?
             </p>
 
             <div className="booking-delete-info">
-              <span>{deleteBooking.className}</span>
-              <span>{formatDate(deleteBooking.sessionDate)}</span>
+              <span>{cancelBookingTarget.className}</span>
+              <span>{formatDateTime(cancelBookingTarget.classStartsAt)}</span>
             </div>
 
             {actionError && <p style={{ color: '#ff6b6b' }}>{actionError}</p>}
@@ -655,18 +421,18 @@ function BookingsPage() {
             <div className="booking-delete-actions">
               <button
                 className="booking-delete-cancel"
-                onClick={() => setDeleteBooking(null)}
+                onClick={() => setCancelBookingTarget(null)}
               >
                 Keep Booking
               </button>
 
               <button
                 className="booking-delete-confirm"
-                onClick={handleDelete}
+                onClick={handleCancelBooking}
                 disabled={saving}
               >
-                <Trash2 size={15} />
-                {saving ? 'Deleting...' : 'Delete Booking'}
+                <Ban size={15} />
+                {saving ? 'Cancelling...' : 'Cancel Booking'}
               </button>
             </div>
           </div>

@@ -2,7 +2,6 @@ import { NavLink, useNavigate } from 'react-router-dom'
 import {
   LayoutDashboard,
   CalendarDays,
-  ClipboardList,
   ClipboardCheck,
   UserRound,
   Dumbbell,
@@ -15,8 +14,7 @@ import './CaptainSidebar.css'
 const menuItems = [
   { name: 'Dashboard', path: '/captain', icon: LayoutDashboard, end: true },
   { name: 'My Classes', path: '/captain/classes', icon: CalendarDays },
-  { name: 'Class Requests', path: '/captain/requests', icon: ClipboardList },
-  { name: 'Attendance', path: '/captain/attendance', icon: ClipboardCheck },
+  { name: 'Class Bookings', path: '/captain/attendance', icon: ClipboardCheck },
   { name: 'Profile', path: '/captain/profile', icon: UserRound }
 ]
 
@@ -50,7 +48,7 @@ function CaptainSidebar() {
       <nav className="captain-nav">
         <p className="captain-nav-label">WORKSPACE</p>
 
-        {menuItems.slice(0, 4).map((item) => {
+        {menuItems.slice(0, 3).map((item) => {
           const Icon = item.icon
 
           return (
@@ -70,7 +68,7 @@ function CaptainSidebar() {
 
         <p className="captain-nav-label account-label">ACCOUNT</p>
 
-        {menuItems.slice(4).map((item) => {
+        {menuItems.slice(3).map((item) => {
           const Icon = item.icon
 
           return (

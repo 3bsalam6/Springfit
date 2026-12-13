@@ -22,6 +22,13 @@ export function AuthProvider({ children }) {
     return loggedUser
   }
 
+  const register = async (payload) => {
+    const registeredUser = await authService.register(payload)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(registeredUser))
+    setUser(registeredUser)
+    return registeredUser
+  }
+
   const logout = () => {
     authService.logout()
     localStorage.removeItem(STORAGE_KEY)
@@ -35,6 +42,7 @@ export function AuthProvider({ children }) {
         role: user?.role ?? null,
         isAuthenticated: Boolean(user),
         login,
+        register,
         logout
       }}
     >

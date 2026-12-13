@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import {
-  Plus, Search, Pencil, Trash2, X,
+  Plus, Search, RefreshCw, Ban, X,
   CreditCard, CheckCircle, Clock, AlertCircle
 } from 'lucide-react'
 import { subscriptionsService } from '../../../services/subscriptionsService'
@@ -11,29 +11,12 @@ import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Subscriptions.css'
 
 const emptyForm = {
-  memberId: '',
-  planId: '',
-  startDate: '',
-  endDate: ''
-}
-
-const getStatus = (endDate) => {
-  if (!endDate) return 'Active'
-
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const end = new Date(`${endDate}T00:00:00`)
-  const difference = Math.ceil((end - today) / (1000 * 60 * 60 * 24))
-
-  if (difference < 0) return 'Expired'
-  if (difference <= 7) return 'Expiring Soon'
-  return 'Active'
+  userId: '',
+  planId: ''
 }
 
 const formatDate = (date) => {
   if (!date) return '-'
-
   return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
     day: '2-digit',
     month: 'short',
@@ -43,43 +26,44 @@ const formatDate = (date) => {
 
 function SubscriptionsPage() {
   const subs = useFetch(subscriptionsService.getAll)
-  const membersState = useFetch(usersService.getAll)
+  const usersState = useFetch(usersService.getAll)
   const plansState = useFetch(plansService.getAll)
 
-  const loading = subs.loading || membersState.loading || plansState.loading
-  const error = subs.error || membersState.error || plansState.error
+  const loading = subs.loading || usersState.loading || plansState.loading
+  const error = subs.error || usersState.error || plansState.error
 
   const reloadAll = () => {
     subs.reload()
-    membersState.reload()
+    usersState.reload()
     plansState.reload()
   }
 
-  const members = membersState.data
-  const plans = plansState.data
+  const users = usersState.data
+  const activePlans = plansState.data.filter(p => p.active)
 
   const [searchTerm, setSearchTerm] = useState('')
   const [statusFilter, setStatusFilter] = useState('All')
   const [showModal, setShowModal] = useState(false)
-  const [editingSubscription, setEditingSubscription] = useState(null)
-  const [deletingSubscription, setDeletingSubscription] = useState(null)
+  const [cancellingSubscription, setCancellingSubscription] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
 
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  const subscriptions = useMemo(
-    () => subs.data.map(sub => ({ ...sub, status: getStatus(sub.endDate) })),
-    [subs.data]
-  )
+  const subscriptions = useMemo(() => {
+    const planMap = new Map(plansState.data.map(p => [p.id, p]))
+    return subs.data.map(sub => ({
+      ...sub,
+      price: planMap.get(sub.planId)?.price ?? 0
+    }))
+  }, [subs.data, plansState.data])
 
-  const activeCount = subscriptions.filter(sub => sub.status === 'Active').length
-  const expiredCount = subscriptions.filter(sub => sub.status === 'Expired').length
-  const expiringCount = subscriptions.filter(sub => sub.status === 'Expiring Soon').length
+  const activeCount = subscriptions.filter(sub => sub.status === 'ACTIVE').length
+  const expiredCount = subscriptions.filter(sub => sub.status === 'EXPIRED').length
+  const cancelledCount = subscriptions.filter(sub => sub.status === 'CANCELLED').length
 
   const filteredSubscriptions = subscriptions.filter(sub => {
     const value = searchTerm.toLowerCase()
-
     const matchesSearch =
       sub.memberName?.toLowerCase().includes(value) ||
       sub.memberEmail?.toLowerCase().includes(value) ||
@@ -92,27 +76,13 @@ function SubscriptionsPage() {
   })
 
   const openAddModal = () => {
-    setEditingSubscription(null)
     setFormData(emptyForm)
-    setActionError('')
-    setShowModal(true)
-  }
-
-  const openEditModal = (subscription) => {
-    setEditingSubscription(subscription)
-    setFormData({
-      memberId: String(subscription.memberId ?? ''),
-      planId: String(subscription.planId ?? ''),
-      startDate: subscription.startDate,
-      endDate: subscription.endDate
-    })
     setActionError('')
     setShowModal(true)
   }
 
   const closeModal = () => {
     setShowModal(false)
-    setEditingSubscription(null)
     setFormData(emptyForm)
     setActionError('')
   }
@@ -125,28 +95,14 @@ function SubscriptionsPage() {
   const handleSubmit = async (e) => {
     e.preventDefault()
 
-    const selectedMember = members.find(m => String(m.id) === formData.memberId)
-    const selectedPlan = plans.find(p => String(p.id) === formData.planId)
-
-    if (!selectedMember || !selectedPlan) return
-
-    const payload = {
-      memberId: selectedMember.id,
-      planId: selectedPlan.id,
-      startDate: formData.startDate,
-      endDate: formData.endDate
-    }
-
     setSaving(true)
     setActionError('')
 
     try {
-      if (editingSubscription) {
-        await subscriptionsService.update(editingSubscription.id, payload)
-      } else {
-        await subscriptionsService.create(payload)
-      }
-
+      await subscriptionsService.subscribe({
+        userId: Number(formData.userId),
+        planId: Number(formData.planId)
+      })
       closeModal()
       await subs.reload()
     } catch (err) {
@@ -156,13 +112,27 @@ function SubscriptionsPage() {
     }
   }
 
-  const handleDelete = async () => {
+  const handleRenew = async (sub) => {
     setSaving(true)
     setActionError('')
 
     try {
-      await subscriptionsService.remove(deletingSubscription.id)
-      setDeletingSubscription(null)
+      await subscriptionsService.renew(sub.id)
+      await subs.reload()
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleCancel = async () => {
+    setSaving(true)
+    setActionError('')
+
+    try {
+      await subscriptionsService.cancel(cancellingSubscription.id)
+      setCancellingSubscription(null)
       await subs.reload()
     } catch (err) {
       setActionError(err.message)
@@ -230,31 +200,36 @@ function SubscriptionsPage() {
         <td>{formatDate(sub.endDate)}</td>
 
         <td>
-          <span className={`subscription-status ${sub.status.toLowerCase().replace(' ', '-')}`}>
+          <span className={`subscription-status ${sub.status?.toLowerCase()}`}>
             {sub.status}
           </span>
         </td>
 
         <td>
           <div className="subscription-actions">
-            <button
-              className="subscription-edit"
-              onClick={() => openEditModal(sub)}
-              title="Edit subscription"
-            >
-              <Pencil size={16} />
-            </button>
+            {sub.status !== 'ACTIVE' && (
+              <button
+                className="subscription-edit"
+                onClick={() => handleRenew(sub)}
+                title="Renew subscription"
+                disabled={saving}
+              >
+                <RefreshCw size={16} />
+              </button>
+            )}
 
-            <button
-              className="subscription-delete"
-              onClick={() => {
-                setActionError('')
-                setDeletingSubscription(sub)
-              }}
-              title="Delete subscription"
-            >
-              <Trash2 size={16} />
-            </button>
+            {sub.status === 'ACTIVE' && (
+              <button
+                className="subscription-delete"
+                onClick={() => {
+                  setActionError('')
+                  setCancellingSubscription(sub)
+                }}
+                title="Cancel subscription"
+              >
+                <Ban size={16} />
+              </button>
+            )}
           </div>
         </td>
       </tr>
@@ -267,12 +242,12 @@ function SubscriptionsPage() {
       <div className="subscriptions-header">
         <div>
           <h1>Subscriptions</h1>
-          <p>Track and manage your members' subscriptions</p>
+          <p>Track, subscribe, renew, and cancel user memberships</p>
         </div>
 
         <button className="add-subscription-btn" onClick={openAddModal}>
           <Plus size={19} />
-          Add Subscription
+          New Subscription
         </button>
       </div>
 
@@ -313,8 +288,8 @@ function SubscriptionsPage() {
             <Clock size={22} />
           </div>
           <div>
-            <p>Expiring Soon</p>
-            <h2>{expiringCount}</h2>
+            <p>Cancelled</p>
+            <h2>{cancelledCount}</h2>
           </div>
         </div>
 
@@ -331,6 +306,10 @@ function SubscriptionsPage() {
             {filteredSubscriptions.length} Results
           </span>
         </div>
+
+        {actionError && !showModal && !cancellingSubscription && (
+          <ErrorState message={actionError} />
+        )}
 
         <div className="subscriptions-toolbar">
           <div className="subscription-search">
@@ -349,9 +328,9 @@ function SubscriptionsPage() {
             onChange={e => setStatusFilter(e.target.value)}
           >
             <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Expired">Expired</option>
-            <option value="Expiring Soon">Expiring Soon</option>
+            <option value="ACTIVE">Active</option>
+            <option value="EXPIRED">Expired</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
         </div>
 
@@ -384,8 +363,8 @@ function SubscriptionsPage() {
 
             <div className="subscription-modal-header">
               <div>
-                <h2>{editingSubscription ? 'Edit Subscription' : 'Add Subscription'}</h2>
-                <p>Fill in the subscription information</p>
+                <h2>Subscribe Member</h2>
+                <p>Start and end dates are calculated automatically from plan duration</p>
               </div>
 
               <button className="subscription-close-btn" onClick={closeModal}>
@@ -399,15 +378,15 @@ function SubscriptionsPage() {
                 <label htmlFor="sub-member">Member</label>
                 <select
                   id="sub-member"
-                  name="memberId"
-                  value={formData.memberId}
+                  name="userId"
+                  value={formData.userId}
                   onChange={handleChange}
                   required
                 >
-                  <option value="">Select a member</option>
-                  {members.map(member => (
-                    <option key={member.id} value={member.id}>
-                      {member.name}
+                  <option value="">Select a user</option>
+                  {users.map(user => (
+                    <option key={user.id} value={user.id}>
+                      {user.fullName} ({user.email})
                     </option>
                   ))}
                 </select>
@@ -422,40 +401,13 @@ function SubscriptionsPage() {
                   onChange={handleChange}
                   required
                 >
-                  <option value="">Select a plan</option>
-                  {plans.map(plan => (
+                  <option value="">Select an active plan</option>
+                  {activePlans.map(plan => (
                     <option key={plan.id} value={plan.id}>
-                      {plan.name} - {Number(plan.price).toLocaleString()} EGP
+                      {plan.name} - {Number(plan.price).toLocaleString()} EGP ({plan.durationInDays} days)
                     </option>
                   ))}
                 </select>
-              </div>
-
-              <div className="subscription-form-row">
-                <div className="subscription-form-group">
-                  <label htmlFor="sub-start">Start Date</label>
-                  <input
-                    id="sub-start"
-                    type="date"
-                    name="startDate"
-                    value={formData.startDate}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="subscription-form-group">
-                  <label htmlFor="sub-end">End Date</label>
-                  <input
-                    id="sub-end"
-                    type="date"
-                    name="endDate"
-                    value={formData.endDate}
-                    onChange={handleChange}
-                    min={formData.startDate || undefined}
-                    required
-                  />
-                </div>
               </div>
 
               {actionError && (
@@ -478,9 +430,7 @@ function SubscriptionsPage() {
                   className="subscription-save-btn"
                   disabled={saving}
                 >
-                  {saving
-                    ? 'Saving...'
-                    : editingSubscription ? 'Save Changes' : 'Add Subscription'}
+                  {saving ? 'Subscribing...' : 'Subscribe'}
                 </button>
               </div>
 
@@ -489,24 +439,23 @@ function SubscriptionsPage() {
         </div>
       )}
 
-      {deletingSubscription && (
+      {cancellingSubscription && (
         <div
           className="subscription-modal-overlay"
-          onClick={() => setDeletingSubscription(null)}
+          onClick={() => setCancellingSubscription(null)}
         >
           <div
             className="subscription-delete-modal"
             onClick={e => e.stopPropagation()}
           >
             <div className="subscription-delete-icon">
-              <Trash2 size={25} />
+              <Ban size={25} />
             </div>
 
-            <h2>Delete Subscription?</h2>
+            <h2>Cancel Subscription?</h2>
             <p>
-              Are you sure you want to delete the subscription for
-              <strong> {deletingSubscription.memberName}</strong>?
-              This action cannot be undone.
+              Cancel membership for
+              <strong> {cancellingSubscription.memberName}</strong>?
             </p>
 
             {actionError && <p style={{ color: '#ff6b6b' }}>{actionError}</p>}
@@ -514,17 +463,17 @@ function SubscriptionsPage() {
             <div className="subscription-modal-actions">
               <button
                 className="subscription-cancel-btn"
-                onClick={() => setDeletingSubscription(null)}
+                onClick={() => setCancellingSubscription(null)}
               >
-                Cancel
+                Keep Active
               </button>
 
               <button
                 className="subscription-confirm-delete"
-                onClick={handleDelete}
+                onClick={handleCancel}
                 disabled={saving}
               >
-                {saving ? 'Deleting...' : 'Delete'}
+                {saving ? 'Cancelling...' : 'Cancel Membership'}
               </button>
             </div>
           </div>

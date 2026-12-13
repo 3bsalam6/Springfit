@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import {
-  Plus, Pencil, Trash2, X, CreditCard,
+  Plus, Pencil, Ban, X, CreditCard,
   CheckCircle, Layers, DollarSign
 } from 'lucide-react'
 import { plansService } from '../../../services/plansService'
@@ -11,10 +11,7 @@ import './Plans.css'
 const emptyForm = {
   name: '',
   price: '',
-  duration: '',
-  description: '',
-  features: '',
-  status: 'Active'
+  durationInDays: '30'
 }
 
 function PlansPage() {
@@ -22,13 +19,13 @@ function PlansPage() {
 
   const [showModal, setShowModal] = useState(false)
   const [editingPlan, setEditingPlan] = useState(null)
-  const [deletingPlan, setDeletingPlan] = useState(null)
+  const [deactivatingPlan, setDeactivatingPlan] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
 
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  const activePlans = plans.filter(plan => plan.status === 'Active').length
+  const activePlans = plans.filter(plan => plan.active).length
   const highestPrice = plans.length
     ? Math.max(...plans.map(plan => Number(plan.price)))
     : 0
@@ -43,12 +40,9 @@ function PlansPage() {
   const openEditModal = (plan) => {
     setEditingPlan(plan)
     setFormData({
-      name: plan.name,
-      price: plan.price,
-      duration: plan.duration,
-      description: plan.description,
-      features: (plan.features || []).join(', '),
-      status: plan.status
+      name: plan.name || '',
+      price: String(plan.price ?? ''),
+      durationInDays: String(plan.durationInDays ?? '')
     })
     setActionError('')
     setShowModal(true)
@@ -70,12 +64,9 @@ function PlansPage() {
     e.preventDefault()
 
     const payload = {
-      ...formData,
+      name: formData.name.trim(),
       price: Number(formData.price),
-      features: formData.features
-        .split(',')
-        .map(feature => feature.trim())
-        .filter(Boolean)
+      durationInDays: Number(formData.durationInDays)
     }
 
     setSaving(true)
@@ -97,25 +88,13 @@ function PlansPage() {
     }
   }
 
-  const toggleStatus = async (plan) => {
-    try {
-      await plansService.update(plan.id, {
-        ...plan,
-        status: plan.status === 'Active' ? 'Inactive' : 'Active'
-      })
-      await reload()
-    } catch (err) {
-      setActionError(err.message)
-    }
-  }
-
-  const handleDelete = async () => {
+  const handleDeactivate = async () => {
     setSaving(true)
     setActionError('')
 
     try {
-      await plansService.remove(deletingPlan.id)
-      setDeletingPlan(null)
+      await plansService.deactivate(deactivatingPlan.id)
+      setDeactivatingPlan(null)
       await reload()
     } catch (err) {
       setActionError(err.message)
@@ -152,22 +131,11 @@ function PlansPage() {
         </div>
 
         <h3>{plan.name}</h3>
-        <p className="plan-description">{plan.description}</p>
+        <p className="plan-description">Plan #{plan.id} · {plan.durationInDays} days validity</p>
 
         <div className="plan-price">
           <h2>{Number(plan.price).toLocaleString()} <span>EGP</span></h2>
-          <p>{plan.duration}</p>
-        </div>
-
-        <div className="plan-features">
-          <h4>What's included</h4>
-
-          {(plan.features || []).map((feature, index) => (
-            <div className="feature-item" key={index}>
-              <CheckCircle size={16} />
-              <span>{feature}</span>
-            </div>
-          ))}
+          <p>{plan.durationInDays} Days</p>
         </div>
 
         <div className="plan-actions">
@@ -179,23 +147,18 @@ function PlansPage() {
             Edit
           </button>
 
-          <button
-            className="toggle-plan-btn"
-            onClick={() => toggleStatus(plan)}
-          >
-            {plan.status === 'Active' ? 'Deactivate' : 'Activate'}
-          </button>
-
-          <button
-            className="delete-plan-btn"
-            onClick={() => {
-              setActionError('')
-              setDeletingPlan(plan)
-            }}
-            title="Delete plan"
-          >
-            <Trash2 size={17} />
-          </button>
+          {plan.active && (
+            <button
+              className="toggle-plan-btn"
+              onClick={() => {
+                setActionError('')
+                setDeactivatingPlan(plan)
+              }}
+            >
+              <Ban size={15} />
+              Deactivate
+            </button>
+          )}
         </div>
 
       </div>
@@ -269,7 +232,7 @@ function PlansPage() {
         <span>{plans.length} Plans</span>
       </div>
 
-      {!loading && !error && actionError && !showModal && !deletingPlan && (
+      {!loading && !error && actionError && !showModal && !deactivatingPlan && (
         <ErrorState message={actionError} />
       )}
 
@@ -299,7 +262,8 @@ function PlansPage() {
                   name="name"
                   value={formData.name}
                   onChange={handleChange}
-                  placeholder="e.g. Gold Membership"
+                  placeholder="e.g. Gold"
+                  maxLength={100}
                   required
                 />
               </div>
@@ -313,68 +277,26 @@ function PlansPage() {
                     name="price"
                     value={formData.price}
                     onChange={handleChange}
-                    placeholder="Enter price"
-                    min="1"
+                    placeholder="500.00"
+                    step="0.01"
+                    min="0.01"
                     required
                   />
                 </div>
 
                 <div className="plan-form-group">
-                  <label htmlFor="plan-duration">Duration</label>
-                  <select
+                  <label htmlFor="plan-duration">Duration (Days)</label>
+                  <input
                     id="plan-duration"
-                    name="duration"
-                    value={formData.duration}
+                    type="number"
+                    name="durationInDays"
+                    value={formData.durationInDays}
                     onChange={handleChange}
+                    placeholder="30"
+                    min="1"
                     required
-                  >
-                    <option value="">Select duration</option>
-                    <option value="1 Week">1 Week</option>
-                    <option value="1 Month">1 Month</option>
-                    <option value="3 Months">3 Months</option>
-                    <option value="6 Months">6 Months</option>
-                    <option value="12 Months">12 Months</option>
-                  </select>
+                  />
                 </div>
-              </div>
-
-              <div className="plan-form-group">
-                <label htmlFor="plan-description">Description</label>
-                <input
-                  id="plan-description"
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  placeholder="Short description"
-                  required
-                />
-              </div>
-
-              <div className="plan-form-group">
-                <label htmlFor="plan-features">Features</label>
-                <textarea
-                  id="plan-features"
-                  name="features"
-                  value={formData.features}
-                  onChange={handleChange}
-                  placeholder="Separate features with commas"
-                  rows="3"
-                  required
-                />
-                <small>Example: Gym access, Locker access, Group classes</small>
-              </div>
-
-              <div className="plan-form-group">
-                <label htmlFor="plan-status">Status</label>
-                <select
-                  id="plan-status"
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                </select>
               </div>
 
               {actionError && (
@@ -399,16 +321,16 @@ function PlansPage() {
         </div>
       )}
 
-      {deletingPlan && (
-        <div className="plan-modal-overlay" onClick={() => setDeletingPlan(null)}>
+      {deactivatingPlan && (
+        <div className="plan-modal-overlay" onClick={() => setDeactivatingPlan(null)}>
           <div className="delete-plan-modal" onClick={e => e.stopPropagation()}>
             <div className="delete-icon">
-              <Trash2 size={25} />
+              <Ban size={25} />
             </div>
-            <h2>Delete Membership Plan?</h2>
+            <h2>Deactivate Membership Plan?</h2>
             <p>
-              Are you sure you want to delete <strong>{deletingPlan.name}</strong>?
-              This action cannot be undone.
+              Are you sure you want to deactivate <strong>{deactivatingPlan.name}</strong>?
+              New members will not be able to subscribe to it.
             </p>
 
             {actionError && <p style={{ color: '#ff6b6b' }}>{actionError}</p>}
@@ -416,16 +338,16 @@ function PlansPage() {
             <div className="plan-modal-actions">
               <button
                 className="cancel-plan-btn"
-                onClick={() => setDeletingPlan(null)}
+                onClick={() => setDeactivatingPlan(null)}
               >
                 Cancel
               </button>
               <button
                 className="confirm-delete-btn"
-                onClick={handleDelete}
+                onClick={handleDeactivate}
                 disabled={saving}
               >
-                {saving ? 'Deleting...' : 'Delete Plan'}
+                {saving ? 'Deactivating...' : 'Deactivate Plan'}
               </button>
             </div>
           </div>

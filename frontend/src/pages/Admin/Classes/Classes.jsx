@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import {
-  Plus, Search, Pencil, Trash2, X,
+  Plus, Search, Pencil, Ban, X,
   Dumbbell, Users, CalendarDays, Clock,
-  CheckCircle, MapPin
+  CheckCircle, DollarSign
 } from 'lucide-react'
 import { classesService } from '../../../services/classesService'
 import { useFetch } from '../../../hooks/useFetch'
@@ -11,65 +11,60 @@ import './Classes.css'
 
 const emptyForm = {
   name: '',
-  category: '',
-  date: '',
-  time: '',
-  duration: '',
-  capacity: '',
-  location: '',
-  status: 'Active'
+  description: '',
+  startTime: '',
+  endTime: '',
+  capacity: '20',
+  price: '150'
 }
 
-const formatDate = (date) => {
-  if (!date) return ''
-
-  return new Date(`${date}T00:00:00`).toLocaleDateString('en-GB', {
+const formatDateTime = (iso) => {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-GB', {
     day: '2-digit',
     month: 'short',
-    year: 'numeric'
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit'
   })
 }
+
+const toInputDateTime = (iso) => (iso ? iso.slice(0, 16) : '')
+const toApiDateTime = (val) => (val && val.length === 16 ? `${val}:00` : val)
 
 function ClassesPage() {
   const { data: classes, loading, error, reload } = useFetch(classesService.getAll)
 
   const [searchTerm, setSearchTerm] = useState('')
-  const [categoryFilter, setCategoryFilter] = useState('All')
   const [statusFilter, setStatusFilter] = useState('All')
   const [showModal, setShowModal] = useState(false)
   const [editingClass, setEditingClass] = useState(null)
-  const [deletingClass, setDeletingClass] = useState(null)
+  const [cancellingClass, setCancellingClass] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
 
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  
-  const activeCount = classes.filter(item => item.status === 'Active').length
-
+  const scheduledCount = classes.filter(item => item.status === 'SCHEDULED').length
   const totalBookings = classes.reduce(
-    (total, item) => total + Number(item.bookings || 0), 0
+    (total, item) => total + Number(item.bookedCount || 0), 0
   )
-
   const totalCapacity = classes.reduce(
     (total, item) => total + Number(item.capacity || 0), 0
   )
 
   const filteredClasses = classes.filter(item => {
     const value = searchTerm.toLowerCase()
-
     const matchesSearch =
       item.name?.toLowerCase().includes(value) ||
-      item.category?.toLowerCase().includes(value) ||
-      item.location?.toLowerCase().includes(value)
-
-    const matchesCategory =
-      categoryFilter === 'All' || item.category === categoryFilter
+      item.description?.toLowerCase().includes(value)
 
     const matchesStatus =
       statusFilter === 'All' || item.status === statusFilter
 
-    return matchesSearch && matchesCategory && matchesStatus
+    return matchesSearch && matchesStatus
   })
 
   const openAddModal = () => {
@@ -82,14 +77,12 @@ function ClassesPage() {
   const openEditModal = (item) => {
     setEditingClass(item)
     setFormData({
-      name: item.name,
-      category: item.category,
-      date: item.date,
-      time: item.time,
-      duration: String(item.duration),
-      capacity: String(item.capacity),
-      location: item.location,
-      status: item.status
+      name: item.name || '',
+      description: item.description || '',
+      startTime: toInputDateTime(item.startTime),
+      endTime: toInputDateTime(item.endTime),
+      capacity: String(item.capacity ?? ''),
+      price: String(item.price ?? '0')
     })
     setActionError('')
     setShowModal(true)
@@ -111,9 +104,12 @@ function ClassesPage() {
     e.preventDefault()
 
     const payload = {
-      ...formData,
-      duration: Number(formData.duration),
-      capacity: Number(formData.capacity)
+      name: formData.name.trim(),
+      description: formData.description.trim(),
+      startTime: toApiDateTime(formData.startTime),
+      endTime: toApiDateTime(formData.endTime),
+      capacity: Number(formData.capacity),
+      price: Number(formData.price)
     }
 
     setSaving(true)
@@ -135,25 +131,13 @@ function ClassesPage() {
     }
   }
 
-  const toggleStatus = async (item) => {
-    try {
-      await classesService.update(item.id, {
-        ...item,
-        status: item.status === 'Active' ? 'Inactive' : 'Active'
-      })
-      await reload()
-    } catch (err) {
-      setActionError(err.message)
-    }
-  }
-
-  const handleDelete = async () => {
+  const handleCancelClass = async () => {
     setSaving(true)
     setActionError('')
 
     try {
-      await classesService.remove(deletingClass.id)
-      setDeletingClass(null)
+      await classesService.cancel(cancellingClass.id)
+      setCancellingClass(null)
       await reload()
     } catch (err) {
       setActionError(err.message)
@@ -177,7 +161,7 @@ function ClassesPage() {
     }
 
     return filteredClasses.map(item => {
-      const bookings = Number(item.bookings || 0)
+      const bookings = Number(item.bookedCount || 0)
       const capacity = Number(item.capacity || 0)
 
       return (
@@ -195,29 +179,32 @@ function ClassesPage() {
 
           <div className="class-card-title">
             <h3>{item.name}</h3>
-            <span>{item.category}</span>
+            <span>Coach #{item.coachId}</span>
           </div>
 
           <div className="class-info-list">
-
             <div>
               <CalendarDays size={16} />
-              <span>{formatDate(item.date)}</span>
+              <span>Start: {formatDateTime(item.startTime)}</span>
             </div>
 
             <div>
               <Clock size={16} />
-              <span>{item.time} · {item.duration} min</span>
+              <span>End: {formatDateTime(item.endTime)}</span>
             </div>
 
             <div>
-              <MapPin size={16} />
-              <span>{item.location}</span>
+              <DollarSign size={16} />
+              <span>{Number(item.price || 0).toLocaleString()} EGP</span>
             </div>
 
+            {item.description && (
+              <div>
+                <span>{item.description}</span>
+              </div>
+            )}
           </div>
 
-          
           <div className="class-capacity">
             <div className="capacity-heading">
               <span>Bookings</span>
@@ -236,9 +223,7 @@ function ClassesPage() {
             <p>{Math.max(capacity - bookings, 0)} spots available</p>
           </div>
 
-          
           <div className="class-card-actions">
-
             <button
               className="class-edit-btn"
               onClick={() => openEditModal(item)}
@@ -247,24 +232,18 @@ function ClassesPage() {
               Edit
             </button>
 
-            <button
-              className="class-toggle-btn"
-              onClick={() => toggleStatus(item)}
-            >
-              {item.status === 'Active' ? 'Deactivate' : 'Activate'}
-            </button>
-
-            <button
-              className="class-delete-btn"
-              onClick={() => {
-                setActionError('')
-                setDeletingClass(item)
-              }}
-              title="Delete class"
-            >
-              <Trash2 size={16} />
-            </button>
-
+            {item.status === 'SCHEDULED' && (
+              <button
+                className="class-delete-btn"
+                onClick={() => {
+                  setActionError('')
+                  setCancellingClass(item)
+                }}
+                title="Cancel class"
+              >
+                <Ban size={16} />
+              </button>
+            )}
           </div>
 
         </div>
@@ -275,7 +254,6 @@ function ClassesPage() {
   return (
     <div className="classes-page">
 
-      
       <div className="classes-header">
         <div>
           <h1>Classes</h1>
@@ -288,7 +266,6 @@ function ClassesPage() {
         </button>
       </div>
 
-      
       <div className="classes-stats">
 
         <div className="class-stat-card">
@@ -306,8 +283,8 @@ function ClassesPage() {
             <CheckCircle size={22} />
           </div>
           <div>
-            <p>Active Classes</p>
-            <h2>{activeCount}</h2>
+            <p>Scheduled Classes</p>
+            <h2>{scheduledCount}</h2>
           </div>
         </div>
 
@@ -333,7 +310,6 @@ function ClassesPage() {
 
       </div>
 
-      
       <div className="classes-section">
 
         <div className="classes-section-header">
@@ -345,29 +321,16 @@ function ClassesPage() {
           <span>{filteredClasses.length} Classes</span>
         </div>
 
-        
         <div className="classes-toolbar">
-
           <div className="class-search">
             <Search size={18} />
             <input
               type="text"
-              placeholder="Search by class, category or location..."
+              placeholder="Search by class name or description..."
               value={searchTerm}
               onChange={e => setSearchTerm(e.target.value)}
             />
           </div>
-
-          <select
-            value={categoryFilter}
-            onChange={e => setCategoryFilter(e.target.value)}
-            className="class-filter"
-          >
-            <option value="All">All Categories</option>
-            <option value="Cardio">Cardio</option>
-            <option value="Strength">Strength</option>
-            <option value="Flexibility">Flexibility</option>
-          </select>
 
           <select
             value={statusFilter}
@@ -375,17 +338,15 @@ function ClassesPage() {
             className="class-filter"
           >
             <option value="All">All Status</option>
-            <option value="Active">Active</option>
-            <option value="Inactive">Inactive</option>
+            <option value="SCHEDULED">Scheduled</option>
+            <option value="COMPLETED">Completed</option>
+            <option value="CANCELLED">Cancelled</option>
           </select>
-
         </div>
 
-        
         <div className="classes-grid">{renderCards()}</div>
       </div>
 
-     
       {showModal && (
         <div className="class-modal-overlay" onClick={closeModal}>
           <div className="class-modal" onClick={e => e.stopPropagation()}>
@@ -393,7 +354,7 @@ function ClassesPage() {
             <div className="class-modal-header">
               <div>
                 <h2>{editingClass ? 'Edit Class' : 'Add New Class'}</h2>
-                <p>Enter the class information below</p>
+                <p>Enter the class schedule and details</p>
               </div>
 
               <button className="class-close-btn" onClick={closeModal}>
@@ -415,76 +376,45 @@ function ClassesPage() {
                 />
               </div>
 
+              <div className="class-form-group">
+                <label htmlFor="class-description">Description</label>
+                <input
+                  id="class-description"
+                  name="description"
+                  value={formData.description}
+                  onChange={handleChange}
+                  placeholder="e.g. Beginner yoga session"
+                />
+              </div>
+
               <div className="class-form-row">
                 <div className="class-form-group">
-                  <label htmlFor="class-category">Category</label>
-                  <select
-                    id="class-category"
-                    name="category"
-                    value={formData.category}
+                  <label htmlFor="class-start">Start Time</label>
+                  <input
+                    id="class-start"
+                    type="datetime-local"
+                    name="startTime"
+                    value={formData.startTime}
                     onChange={handleChange}
                     required
-                  >
-                    <option value="">Select category</option>
-                    <option value="Cardio">Cardio</option>
-                    <option value="Strength">Strength</option>
-                    <option value="Flexibility">Flexibility</option>
-                  </select>
+                  />
                 </div>
 
                 <div className="class-form-group">
-                  <label htmlFor="class-location">Location</label>
+                  <label htmlFor="class-end">End Time</label>
                   <input
-                    id="class-location"
-                    name="location"
-                    value={formData.location}
+                    id="class-end"
+                    type="datetime-local"
+                    name="endTime"
+                    value={formData.endTime}
                     onChange={handleChange}
-                    placeholder="e.g. Studio A"
+                    min={formData.startTime || undefined}
                     required
                   />
                 </div>
               </div>
 
               <div className="class-form-row">
-                <div className="class-form-group">
-                  <label htmlFor="class-date">Date</label>
-                  <input
-                    id="class-date"
-                    type="date"
-                    name="date"
-                    value={formData.date}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-
-                <div className="class-form-group">
-                  <label htmlFor="class-time">Time</label>
-                  <input
-                    id="class-time"
-                    type="time"
-                    name="time"
-                    value={formData.time}
-                    onChange={handleChange}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div className="class-form-row">
-                <div className="class-form-group">
-                  <label htmlFor="class-duration">Duration (Minutes)</label>
-                  <input
-                    id="class-duration"
-                    type="number"
-                    name="duration"
-                    value={formData.duration}
-                    onChange={handleChange}
-                    min="1"
-                    required
-                  />
-                </div>
-
                 <div className="class-form-group">
                   <label htmlFor="class-capacity">Capacity</label>
                   <input
@@ -497,19 +427,20 @@ function ClassesPage() {
                     required
                   />
                 </div>
-              </div>
 
-              <div className="class-form-group">
-                <label htmlFor="class-status">Status</label>
-                <select
-                  id="class-status"
-                  name="status"
-                  value={formData.status}
-                  onChange={handleChange}
-                >
-                  <option value="Active">Active</option>
-                  <option value="Inactive">Inactive</option>
-                </select>
+                <div className="class-form-group">
+                  <label htmlFor="class-price">Price (EGP)</label>
+                  <input
+                    id="class-price"
+                    type="number"
+                    name="price"
+                    value={formData.price}
+                    onChange={handleChange}
+                    min="0"
+                    step="0.01"
+                    required
+                  />
+                </div>
               </div>
 
               {actionError && (
@@ -539,26 +470,25 @@ function ClassesPage() {
         </div>
       )}
 
-      
-      {deletingClass && (
+      {cancellingClass && (
         <div
           className="class-modal-overlay"
-          onClick={() => setDeletingClass(null)}
+          onClick={() => setCancellingClass(null)}
         >
           <div
             className="class-delete-modal"
             onClick={e => e.stopPropagation()}
           >
             <div className="class-delete-icon">
-              <Trash2 size={25} />
+              <Ban size={25} />
             </div>
 
-            <h2>Delete Class?</h2>
+            <h2>Cancel Class?</h2>
 
             <p>
-              Are you sure you want to delete
-              <strong> {deletingClass.name}</strong>?
-              This action cannot be undone.
+              Are you sure you want to cancel
+              <strong> {cancellingClass.name}</strong>?
+              Its status will be set to CANCELLED.
             </p>
 
             {actionError && <p style={{ color: '#ff6b6b' }}>{actionError}</p>}
@@ -566,17 +496,17 @@ function ClassesPage() {
             <div className="class-modal-actions">
               <button
                 className="class-cancel-btn"
-                onClick={() => setDeletingClass(null)}
+                onClick={() => setCancellingClass(null)}
               >
-                Cancel
+                Keep Class
               </button>
 
               <button
                 className="class-confirm-delete"
-                onClick={handleDelete}
+                onClick={handleCancelClass}
                 disabled={saving}
               >
-                {saving ? 'Deleting...' : 'Delete Class'}
+                {saving ? 'Cancelling...' : 'Cancel Class'}
               </button>
             </div>
           </div>

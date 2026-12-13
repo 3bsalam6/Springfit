@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
   Dumbbell,
@@ -19,28 +20,40 @@ import { useFetch } from '../../../hooks/useFetch'
 import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Dashboard.css'
 
-
 const statsConfig = [
-  { key: 'totalClasses', title: 'Total Classes', note: 'Assigned to you', icon: Dumbbell, type: 'lime' },
-  { key: 'activeMembers', title: 'Active Members', note: 'Across your classes', icon: Users, type: 'blue' },
-  { key: 'completedSessions', title: 'Completed Sessions', note: 'This month', icon: CheckCircle2, type: 'lime' },
-  { key: 'pendingRequests', title: 'Pending Requests', note: 'Waiting for approval', icon: ClipboardList, type: 'yellow' }
+  { key: 'totalClasses', title: 'Total Classes', note: 'Created by you', icon: Dumbbell, type: 'lime' },
+  { key: 'activeMembers', title: 'Booked Spots', note: 'Across your classes', icon: Users, type: 'blue' },
+  { key: 'completedSessions', title: 'Completed Classes', note: 'Finished sessions', icon: CheckCircle2, type: 'lime' },
+  { key: 'confirmedBookings', title: 'Confirmed Bookings', note: 'Active reservations', icon: ClipboardList, type: 'yellow' }
 ]
 
 const scheduleColors = ['lime', 'blue', 'purple']
+
+const formatDateTime = (iso) => {
+  if (!iso) return '-'
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return iso
+  return d.toLocaleString('en-GB', {
+    day: '2-digit',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+}
 
 function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const { data, loading, error, reload } = useFetch(
-    dashboardService.getCaptainDashboard,
-    null
+  const fetchDashboard = useCallback(
+    () => dashboardService.getCaptainDashboard(user?.id),
+    [user?.id]
   )
+
+  const { data, loading, error, reload } = useFetch(fetchDashboard, null)
 
   const todayClasses = data?.todayClasses || []
 
-  
   const todayLabel = new Date().toLocaleDateString('en-US', {
     weekday: 'long',
     month: 'long',
@@ -51,12 +64,11 @@ function Dashboard() {
   return (
     <div className="captain-dashboard">
 
-      
       <div className="captain-dashboard-heading">
         <div>
           <span>YOUR WORKSPACE</span>
           <h1>Dashboard</h1>
-          <p>Here's what's happening with your fitness sessions.</p>
+          <p>Live overview of your fitness classes and bookings.</p>
         </div>
 
         <div className="captain-date">
@@ -70,11 +82,10 @@ function Dashboard() {
 
       {data && (
         <>
-          
           <section className="captain-welcome-card">
             <div className="welcome-content">
               <span className="welcome-label">
-                PREMIUM CAPTAIN ACCESS
+                COACH WORKSPACE
               </span>
 
               <h2>
@@ -83,10 +94,10 @@ function Dashboard() {
               </h2>
 
               <p>
-                You have {todayClasses.length} class
-                {todayClasses.length === 1 ? '' : 'es'} scheduled today and{' '}
-                {data.pendingRequests ?? 0} request
-                {data.pendingRequests === 1 ? '' : 's'} waiting for approval.
+                You have {data.scheduledCount ?? 0} scheduled class
+                {data.scheduledCount === 1 ? '' : 'es'} and{' '}
+                {data.confirmedBookings ?? 0} confirmed booking
+                {data.confirmedBookings === 1 ? '' : 's'}.
               </p>
             </div>
 
@@ -96,7 +107,6 @@ function Dashboard() {
             </div>
           </section>
 
-          
           <section className="captain-overview">
             <div className="section-heading">
               <h2>Overview</h2>
@@ -128,14 +138,12 @@ function Dashboard() {
             </div>
           </section>
 
-          
           <div className="captain-dashboard-grid">
 
-            
             <section className="captain-panel schedule-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Today's Schedule</h2>
+                  <h2>Scheduled Classes</h2>
                   <p>Your upcoming training sessions</p>
                 </div>
 
@@ -146,7 +154,9 @@ function Dashboard() {
 
               <div className="schedule-list">
                 {todayClasses.length === 0 && (
-                  <LoadingState text="No classes scheduled today." />
+                  <p style={{ color: '#9ca3af', padding: '12px 0' }}>
+                    No scheduled classes yet.
+                  </p>
                 )}
 
                 {todayClasses.map((item, index) => (
@@ -161,12 +171,12 @@ function Dashboard() {
                       <div className="schedule-meta">
                         <span>
                           <Clock size={13} />
-                          {item.time}
+                          {formatDateTime(item.startTime)}
                         </span>
 
                         <span>
                           <Users size={13} />
-                          {item.members} Members
+                          {item.bookedCount}/{item.capacity} Booked
                         </span>
                       </div>
                     </div>
@@ -184,41 +194,40 @@ function Dashboard() {
                 className="panel-footer-btn"
                 onClick={() => navigate('/captain/classes')}
               >
-                View Full Schedule
+                Manage My Classes
                 <ArrowUpRight size={15} />
               </button>
             </section>
 
-            
             <section className="captain-panel tips-panel">
               <div className="panel-heading">
                 <div>
-                  <h2>Captain Tips</h2>
-                  <p>Stay on top of your performance</p>
+                  <h2>Coach Tips</h2>
+                  <p>Keep your schedule organized</p>
                 </div>
               </div>
 
               <div className="tip-card lime-tip">
                 <div className="tip-title">
                   <Activity size={17} />
-                  <strong>Stay Consistent</strong>
+                  <strong>Avoid Time Overlaps</strong>
                 </div>
 
                 <p>
-                  Keep your training schedule updated to help
-                  members stay organized.
+                  Class Service prevents scheduling overlapping sessions for the
+                  same coach automatically.
                 </p>
               </div>
 
               <div className="tip-card blue-tip">
                 <div className="tip-title">
                   <Target size={17} />
-                  <strong>Track Attendance</strong>
+                  <strong>Track Class Bookings</strong>
                 </div>
 
                 <p>
-                  Remember to record attendance after every
-                  completed session.
+                  Check the Class Bookings tab to inspect all members who reserved
+                  spots in your sessions.
                 </p>
               </div>
             </section>

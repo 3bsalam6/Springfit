@@ -1,8 +1,7 @@
 import { useState } from 'react'
 import {
-  Search, Plus, Eye, Pencil, Trash2, X,
-  Users, UserCheck, UserX, CreditCard, Mail,
-  Phone, CalendarDays
+  Search, Plus, Eye, Trash2, X,
+  Users, UserCheck, UserX, ShieldCheck, Mail
 } from 'lucide-react'
 import { usersService } from '../../../services/usersService'
 import { useFetch } from '../../../hooks/useFetch'
@@ -10,26 +9,24 @@ import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Users.css'
 
 const emptyForm = {
-  name: '',
+  fullName: '',
   email: '',
-  phone: '',
-  plan: 'Basic',
-  status: 'Active'
+  password: ''
 }
 
 function UsersPage() {
   const {
-    data: members,
+    data: users,
     loading,
     error,
     reload
   } = useFetch(usersService.getAll)
 
   const [search, setSearch] = useState('')
-  const [filter, setFilter] = useState('All')
+  const [roleFilter, setRoleFilter] = useState('All')
 
   const [modalType, setModalType] = useState(null)
-  const [selectedMember, setSelectedMember] = useState(null)
+  const [selectedUser, setSelectedUser] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
   const [errors, setErrors] = useState({})
   const [deleteId, setDeleteId] = useState(null)
@@ -37,16 +34,18 @@ function UsersPage() {
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  const activeMembers = members.filter(m => m.status === 'Active').length
-  const inactiveMembers = members.length - activeMembers
+  const activeUsers = users.filter(u => u.active).length
+  const inactiveUsers = users.length - activeUsers
+  const coachCount = users.filter(u => u.role === 'COACH').length
 
-  const filteredMembers = members.filter(member => {
+  const filteredUsers = users.filter(user => {
+    const q = search.toLowerCase()
     const matchesSearch =
-      member.name?.toLowerCase().includes(search.toLowerCase()) ||
-      member.email?.toLowerCase().includes(search.toLowerCase())
+      user.fullName?.toLowerCase().includes(q) ||
+      user.email?.toLowerCase().includes(q)
 
     const matchesFilter =
-      filter === 'All' || member.status === filter
+      roleFilter === 'All' || user.role === roleFilter
 
     return matchesSearch && matchesFilter
   })
@@ -57,29 +56,15 @@ function UsersPage() {
   }
 
   const openAddModal = () => {
-    setSelectedMember(null)
+    setSelectedUser(null)
     setFormData(emptyForm)
     setErrors({})
     setActionError('')
     setModalType('add')
   }
 
-  const openEditModal = (member) => {
-    setSelectedMember(member)
-    setFormData({
-      name: member.name,
-      email: member.email,
-      phone: member.phone,
-      plan: member.plan,
-      status: member.status
-    })
-    setErrors({})
-    setActionError('')
-    setModalType('edit')
-  }
-
-  const openViewModal = (member) => {
-    setSelectedMember(member)
+  const openViewModal = (user) => {
+    setSelectedUser(user)
     setModalType('view')
   }
 
@@ -91,42 +76,32 @@ function UsersPage() {
 
   const validateForm = () => {
     const newErrors = {}
-
-    if (!formData.name.trim()) {
-      newErrors.name = 'Name is required'
+    if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
+      newErrors.fullName = 'Full name must be at least 2 characters'
     }
-
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email is required'
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = 'Enter a valid email'
     }
-
-    if (!formData.phone.trim()) {
-      newErrors.phone = 'Phone is required'
-    } else if (!/^\d{11}$/.test(formData.phone)) {
-      newErrors.phone = 'Phone must contain 11 digits'
+    if (formData.password.length < 8) {
+      newErrors.password = 'Password must be at least 8 characters'
     }
-
     setErrors(newErrors)
     return Object.keys(newErrors).length === 0
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-
     if (!validateForm()) return
 
     setSaving(true)
     setActionError('')
 
     try {
-      if (modalType === 'add') {
-        await usersService.create(formData)
-      } else {
-        await usersService.update(selectedMember.id, formData)
-      }
-
+      await usersService.create({
+        fullName: formData.fullName.trim(),
+        email: formData.email.trim(),
+        password: formData.password
+      })
       closeModal()
       setFormData(emptyForm)
       await reload()
@@ -156,7 +131,7 @@ function UsersPage() {
     if (loading) {
       return (
         <tr>
-          <td colSpan="6"><LoadingState text="Loading members..." /></td>
+          <td colSpan="5"><LoadingState text="Loading users..." /></td>
         </tr>
       )
     }
@@ -164,45 +139,44 @@ function UsersPage() {
     if (error) {
       return (
         <tr>
-          <td colSpan="6"><ErrorState message={error} onRetry={reload} /></td>
+          <td colSpan="5"><ErrorState message={error} onRetry={reload} /></td>
         </tr>
       )
     }
 
-    if (filteredMembers.length === 0) {
+    if (filteredUsers.length === 0) {
       return (
         <tr>
-          <td colSpan="6" className="no-members">
-            No members found
+          <td colSpan="5" className="no-members">
+            No users found
           </td>
         </tr>
       )
     }
 
-    return filteredMembers.map(member => (
-      <tr key={member.id}>
+    return filteredUsers.map(user => (
+      <tr key={user.id}>
         <td>
           <div className="member-info">
             <div className="member-avatar">
-              {member.name?.charAt(0).toUpperCase()}
+              {user.fullName?.charAt(0).toUpperCase()}
             </div>
             <div>
-              <strong>{member.name}</strong>
-              <span>{member.email}</span>
+              <strong>{user.fullName}</strong>
+              <span>{user.email}</span>
             </div>
           </div>
         </td>
 
-        <td>{member.phone}</td>
+        <td>#{user.id}</td>
         <td>
-          <span className={`plan-badge ${member.plan?.toLowerCase()}`}>
-            {member.plan}
+          <span className={`plan-badge ${user.role?.toLowerCase()}`}>
+            {user.role}
           </span>
         </td>
-        <td>{member.joinDate}</td>
         <td>
-          <span className={`status-badge ${member.status?.toLowerCase()}`}>
-            {member.status}
+          <span className={`status-badge ${user.status?.toLowerCase()}`}>
+            {user.status}
           </span>
         </td>
 
@@ -211,17 +185,9 @@ function UsersPage() {
             <button
               title="View"
               className="view-action"
-              onClick={() => openViewModal(member)}
+              onClick={() => openViewModal(user)}
             >
               <Eye size={17} />
-            </button>
-
-            <button
-              title="Edit"
-              className="edit-action"
-              onClick={() => openEditModal(member)}
-            >
-              <Pencil size={17} />
             </button>
 
             <button
@@ -229,7 +195,7 @@ function UsersPage() {
               className="delete-action"
               onClick={() => {
                 setActionError('')
-                setDeleteId(member.id)
+                setDeleteId(user.id)
               }}
             >
               <Trash2 size={17} />
@@ -246,53 +212,50 @@ function UsersPage() {
       <div className="users-header">
         <div>
           <h1>Users Management</h1>
-          <p>Manage and monitor all gym members</p>
+          <p>Manage all registered SpringFit accounts</p>
         </div>
 
         <button className="add-user-btn" onClick={openAddModal}>
           <Plus size={18} />
-          Add New Member
+          Register Member
         </button>
       </div>
-
-      
 
       <div className="users-stats">
 
         <div className="user-stat-card">
           <div className="stat-icon orange"><Users /></div>
           <div>
-            <p>Total Members</p>
-            <h2>{members.length}</h2>
+            <p>Total Users</p>
+            <h2>{users.length}</h2>
           </div>
         </div>
 
         <div className="user-stat-card">
           <div className="stat-icon green"><UserCheck /></div>
           <div>
-            <p>Active Members</p>
-            <h2>{activeMembers}</h2>
+            <p>Active Users</p>
+            <h2>{activeUsers}</h2>
           </div>
         </div>
 
         <div className="user-stat-card">
           <div className="stat-icon red"><UserX /></div>
           <div>
-            <p>Inactive Members</p>
-            <h2>{inactiveMembers}</h2>
+            <p>Inactive Users</p>
+            <h2>{inactiveUsers}</h2>
           </div>
         </div>
 
         <div className="user-stat-card">
-          <div className="stat-icon blue"><CreditCard /></div>
+          <div className="stat-icon blue"><ShieldCheck /></div>
           <div>
-            <p>Premium Members</p>
-            <h2>{members.filter(m => m.plan === 'Premium').length}</h2>
+            <p>Coaches</p>
+            <h2>{coachCount}</h2>
           </div>
         </div>
 
       </div>
-
 
       <div className="users-toolbar">
 
@@ -308,26 +271,24 @@ function UsersPage() {
 
         <select
           className="users-filter"
-          value={filter}
-          onChange={e => setFilter(e.target.value)}
+          value={roleFilter}
+          onChange={e => setRoleFilter(e.target.value)}
         >
-          <option value="All">All Members</option>
-          <option value="Active">Active</option>
-          <option value="Inactive">Inactive</option>
+          <option value="All">All Roles</option>
+          <option value="MEMBER">Member</option>
+          <option value="COACH">Coach</option>
+          <option value="ADMIN">Admin</option>
         </select>
 
       </div>
-
-    
 
       <div className="users-table-container">
         <table className="users-table">
           <thead>
             <tr>
-              <th>Member</th>
-              <th>Phone</th>
-              <th>Plan</th>
-              <th>Join Date</th>
+              <th>User</th>
+              <th>ID</th>
+              <th>Role</th>
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -337,20 +298,14 @@ function UsersPage() {
         </table>
       </div>
 
-      
-
-      {(modalType === 'add' || modalType === 'edit') && (
+      {modalType === 'add' && (
         <div className="users-modal-overlay" onClick={closeModal}>
           <div className="users-modal" onClick={e => e.stopPropagation()}>
 
             <div className="modal-header">
               <div>
-                <h2>{modalType === 'add' ? 'Add New Member' : 'Edit Member'}</h2>
-                <p>
-                  {modalType === 'add'
-                    ? 'Enter the member information below'
-                    : 'Update member information'}
-                </p>
+                <h2>Register Member</h2>
+                <p>Creates a new MEMBER account via Auth API</p>
               </div>
               <button className="modal-close" onClick={closeModal}>
                 <X />
@@ -362,12 +317,12 @@ function UsersPage() {
                 <label htmlFor="member-name">Full Name</label>
                 <input
                   id="member-name"
-                  name="name"
-                  value={formData.name}
+                  name="fullName"
+                  value={formData.fullName}
                   onChange={handleInputChange}
-                  placeholder="Enter full name"
+                  placeholder="Ahmed Mohamed"
                 />
-                {errors.name && <small>{errors.name}</small>}
+                {errors.fullName && <small>{errors.fullName}</small>}
               </div>
 
               <div className="form-group">
@@ -384,44 +339,16 @@ function UsersPage() {
               </div>
 
               <div className="form-group">
-                <label htmlFor="member-phone">Phone Number</label>
+                <label htmlFor="member-password">Password</label>
                 <input
-                  id="member-phone"
-                  name="phone"
-                  value={formData.phone}
+                  id="member-password"
+                  name="password"
+                  type="password"
+                  value={formData.password}
                   onChange={handleInputChange}
-                  placeholder="01xxxxxxxxx"
+                  placeholder="Minimum 8 characters"
                 />
-                {errors.phone && <small>{errors.phone}</small>}
-              </div>
-
-              <div className="form-row">
-                <div className="form-group">
-                  <label htmlFor="member-plan">Membership Plan</label>
-                  <select
-                    id="member-plan"
-                    name="plan"
-                    value={formData.plan}
-                    onChange={handleInputChange}
-                  >
-                    <option value="Basic">Basic</option>
-                    <option value="Standard">Standard</option>
-                    <option value="Premium">Premium</option>
-                  </select>
-                </div>
-
-                <div className="form-group">
-                  <label htmlFor="member-status">Status</label>
-                  <select
-                    id="member-status"
-                    name="status"
-                    value={formData.status}
-                    onChange={handleInputChange}
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
+                {errors.password && <small>{errors.password}</small>}
               </div>
 
               {actionError && (
@@ -435,9 +362,7 @@ function UsersPage() {
                   Cancel
                 </button>
                 <button type="submit" className="save-btn" disabled={saving}>
-                  {saving
-                    ? 'Saving...'
-                    : modalType === 'add' ? 'Add Member' : 'Save Changes'}
+                  {saving ? 'Registering...' : 'Register Member'}
                 </button>
               </div>
             </form>
@@ -446,16 +371,14 @@ function UsersPage() {
         </div>
       )}
 
-    
-
-      {modalType === 'view' && selectedMember && (
+      {modalType === 'view' && selectedUser && (
         <div className="users-modal-overlay" onClick={closeModal}>
           <div className="users-modal view-modal" onClick={e => e.stopPropagation()}>
 
             <div className="modal-header">
               <div>
-                <h2>Member Details</h2>
-                <p>View member information</p>
+                <h2>User Details</h2>
+                <p>Account information</p>
               </div>
               <button className="modal-close" onClick={closeModal}>
                 <X />
@@ -464,11 +387,11 @@ function UsersPage() {
 
             <div className="view-member-profile">
               <div className="view-member-avatar">
-                {selectedMember.name?.charAt(0).toUpperCase()}
+                {selectedUser.fullName?.charAt(0).toUpperCase()}
               </div>
-              <h3>{selectedMember.name}</h3>
-              <span className={`status-badge ${selectedMember.status?.toLowerCase()}`}>
-                {selectedMember.status}
+              <h3>{selectedUser.fullName}</h3>
+              <span className={`status-badge ${selectedUser.status?.toLowerCase()}`}>
+                {selectedUser.status}
               </span>
             </div>
 
@@ -477,31 +400,23 @@ function UsersPage() {
                 <Mail />
                 <section>
                   <span>Email Address</span>
-                  <strong>{selectedMember.email}</strong>
+                  <strong>{selectedUser.email}</strong>
                 </section>
               </div>
 
               <div>
-                <Phone />
+                <ShieldCheck />
                 <section>
-                  <span>Phone Number</span>
-                  <strong>{selectedMember.phone}</strong>
+                  <span>Role</span>
+                  <strong>{selectedUser.role}</strong>
                 </section>
               </div>
 
               <div>
-                <CreditCard />
+                <Users />
                 <section>
-                  <span>Membership Plan</span>
-                  <strong>{selectedMember.plan}</strong>
-                </section>
-              </div>
-
-              <div>
-                <CalendarDays />
-                <section>
-                  <span>Join Date</span>
-                  <strong>{selectedMember.joinDate}</strong>
+                  <span>User ID</span>
+                  <strong>#{selectedUser.id}</strong>
                 </section>
               </div>
             </div>
@@ -510,20 +425,11 @@ function UsersPage() {
               <button className="cancel-btn" onClick={closeModal}>
                 Close
               </button>
-              <button
-                className="save-btn"
-                onClick={() => openEditModal(selectedMember)}
-              >
-                <Pencil size={16} />
-                Edit Member
-              </button>
             </div>
 
           </div>
         </div>
       )}
-
-      
 
       {deleteId !== null && (
         <div className="users-modal-overlay" onClick={() => setDeleteId(null)}>
@@ -531,8 +437,8 @@ function UsersPage() {
             <div className="delete-icon">
               <Trash2 />
             </div>
-            <h2>Delete Member?</h2>
-            <p>Are you sure you want to delete this member? This action cannot be undone.</p>
+            <h2>Delete User?</h2>
+            <p>Are you sure you want to delete this account? This action cannot be undone.</p>
 
             {actionError && <p style={{ color: '#ff6b6b' }}>{actionError}</p>}
 
@@ -545,7 +451,7 @@ function UsersPage() {
                 onClick={handleDelete}
                 disabled={saving}
               >
-                {saving ? 'Deleting...' : 'Delete Member'}
+                {saving ? 'Deleting...' : 'Delete User'}
               </button>
             </div>
           </div>

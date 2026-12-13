@@ -2,11 +2,15 @@ package com.springfit.membershipservice.controller;
 
 import com.springfit.membershipservice.dto.MembershipPlanRequest;
 import com.springfit.membershipservice.dto.MembershipPlanResponse;
+import com.springfit.membershipservice.dto.MemberErrorResponse;
 import com.springfit.membershipservice.entity.MembershipPlan;
 import com.springfit.membershipservice.service.MembershipPlanService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -30,7 +34,13 @@ public class MembershipPlanController {
     @Operation(summary = "Get all membership plans")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Plans retrieved successfully"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            )
     })
     public List<MembershipPlanResponse> getAllPlans() {
         return service.getAllPlans();
@@ -40,8 +50,20 @@ public class MembershipPlanController {
     @Operation(summary = "Get membership plan by ID")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Plan retrieved successfully"),
-            @ApiResponse(responseCode = "404", description = "Plan not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Plan not found",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            )
     })
     public MembershipPlanResponse getPlanById(@PathVariable Long id) {
         return service.getPlanById(id);
@@ -49,15 +71,46 @@ public class MembershipPlanController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
+    @SecurityRequirement(name = "Bearer Authentication")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Create a membership plan")
     @ApiResponses({
             @ApiResponse(responseCode = "201", description = "Plan created successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid request"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "409", description = "Membership plan name already exists"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Unauthorized",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Access denied",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Membership plan name already exists",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            )
     })
     public MembershipPlanResponse createPlan(@Valid @RequestBody MembershipPlanRequest request) {
         MembershipPlan plan = new MembershipPlan();
@@ -69,15 +122,52 @@ public class MembershipPlanController {
 
     @PutMapping("/{id}")
     @PreAuthorize("hasRole('ADMIN')")
+    @SecurityRequirement(name = "Bearer Authentication")
     @Operation(summary = "Update a membership plan")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Plan updated successfully"),
-            @ApiResponse(responseCode = "400", description = "Invalid request"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "404", description = "Plan not found"),
-            @ApiResponse(responseCode = "409", description = "Membership plan name already exists"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Invalid request",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Unauthorized",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Access denied",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Plan not found",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "409",
+                    description = "Membership plan name already exists",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            )
     })
     public MembershipPlanResponse updatePlan(
             @PathVariable Long id,
@@ -87,14 +177,39 @@ public class MembershipPlanController {
 
     @PatchMapping("/{id}/deactivate")
     @PreAuthorize("hasRole('ADMIN')")
+    @SecurityRequirement(name = "Bearer Authentication")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Deactivate a membership plan")
     @ApiResponses({
             @ApiResponse(responseCode = "204", description = "Plan deactivated successfully"),
-            @ApiResponse(responseCode = "401", description = "Unauthorized"),
-            @ApiResponse(responseCode = "403", description = "Access denied"),
-            @ApiResponse(responseCode = "404", description = "Plan not found"),
-            @ApiResponse(responseCode = "500", description = "Internal server error")
+            @ApiResponse(
+                    responseCode = "401",
+                    description = "Unauthorized",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Access denied",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Plan not found",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "500",
+                    description = "Internal server error",
+                    content = @Content(
+                            schema = @Schema(implementation = MemberErrorResponse.class)
+                    )
+            )
     })
     public void deactivatePlan(@PathVariable Long id) {
         service.deactivatePlan(id);

@@ -6,7 +6,7 @@ spring:
     name: booking-service
 
   datasource:
-    url: jdbc:sqlserver://localhost:1433;databaseName=springfit_bookings;encrypt=true;trustServerCertificate=true
+    url: ${DB_URL:jdbc:sqlserver://localhost:1433;databaseName=springfit_bookings;encrypt=true;trustServerCertificate=true}
     username: ${DB_USERNAME:sa}
     password: ${DB_PASSWORD:YourStrong@Password123}
     driver-class-name: com.microsoft.sqlserver.jdbc.SQLServerDriver

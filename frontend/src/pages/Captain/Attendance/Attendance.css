@@ -1,0 +1,651 @@
+
+.captain-personal-attendance {
+  width: 100%;
+  color: #f5f5f5;
+}
+
+.personal-attendance-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+}
+
+.personal-attendance-eyebrow {
+  color: #ff9b45;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.8px;
+}
+
+.personal-attendance-heading h1 {
+  font-size: 28px;
+  margin: 8px 0 6px;
+}
+
+.personal-attendance-heading p {
+  color: #888;
+  font-size: 13px;
+  margin: 0;
+}
+
+.personal-attendance-heading-icon {
+  width: 52px;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9b45;
+  background: #ff9b4512;
+  border: 1px solid #ff9b4525;
+  border-radius: 15px;
+}
+
+.personal-attendance-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-bottom: 22px;
+}
+
+.personal-stat-card {
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+  padding: 19px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 14px;
+  transition: 0.2s ease;
+}
+
+.personal-stat-card:hover {
+  transform: translateY(-3px);
+  border-color: #ff9b4540;
+}
+
+.personal-stat-icon {
+  width: 42px;
+  height: 42px;
+  min-width: 42px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: 11px;
+}
+
+.personal-stat-icon.orange {
+  color: #ff9b45;
+  background: #ff9b4515;
+}
+
+.personal-stat-icon.green {
+  color: #45cb91;
+  background: #45cb9115;
+}
+
+.personal-stat-icon.red {
+  color: #ef7777;
+  background: #ef777715;
+}
+
+.personal-stat-icon.purple {
+  color: #a78bfa;
+  background: #a78bfa15;
+}
+
+.personal-stat-card span {
+  color: #999;
+  font-size: 11px;
+}
+
+.personal-stat-card h2 {
+  font-size: 24px;
+  margin: 7px 0 4px;
+}
+
+.personal-stat-card p {
+  color: #686868;
+  font-size: 10px;
+  margin: 0;
+}
+
+.personal-attendance-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr;
+  gap: 17px;
+  margin-bottom: 23px;
+}
+
+.today-attendance-card,
+.personal-attendance-summary {
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 15px;
+  padding: 21px;
+}
+
+.today-card-heading,
+.personal-summary-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.today-card-eyebrow {
+  color: #ff9b45;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.3px;
+}
+
+.today-card-heading h2,
+.personal-summary-heading h2 {
+  font-size: 17px;
+  margin: 6px 0 0;
+}
+
+.today-card-icon {
+  width: 42px;
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9b45;
+  background: #ff9b4515;
+  border-radius: 11px;
+}
+
+.today-class-info {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 19px 0;
+  margin-top: 12px;
+  border-bottom: 1px solid #292929;
+}
+
+.today-class-icon {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9b45;
+  background: #ff9b4515;
+  border-radius: 12px;
+}
+
+.today-class-info h3 {
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.today-class-info span {
+  color: #777;
+  font-size: 10px;
+}
+
+.today-session-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  padding: 15px 0;
+}
+
+.today-session-details div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #aaa;
+  font-size: 10px;
+}
+
+.today-session-details svg {
+  color: #ff9b45;
+}
+
+.checkin-notice {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px;
+  margin-bottom: 13px;
+  background: #e9b94910;
+  border: 1px solid #e9b94925;
+  border-radius: 9px;
+  color: #d5b66c;
+  font-size: 10px;
+}
+
+.personal-checkin-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px;
+  background: #ff9b45;
+  color: #171717;
+  border: none;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.personal-checkin-btn:hover {
+  background: #ffb875;
+  transform: translateY(-1px);
+}
+
+.checkin-completed {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px;
+  margin-top: 5px;
+  background: #45cb9112;
+  border: 1px solid #45cb9130;
+  border-radius: 9px;
+  color: #45cb91;
+}
+
+.checkin-completed div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.checkin-completed strong {
+  font-size: 11px;
+}
+
+.checkin-completed span {
+  color: #999;
+  font-size: 10px;
+}
+
+.no-today-session {
+  text-align: center;
+  padding: 35px 10px;
+  color: #777;
+}
+
+.no-today-session svg {
+  color: #ff9b45;
+}
+
+.no-today-session h3 {
+  color: #eee;
+  font-size: 14px;
+  margin: 10px 0 5px;
+}
+
+.no-today-session p {
+  font-size: 10px;
+  margin: 0;
+}
+
+.personal-summary-heading span {
+  color: #ff9b45;
+  font-size: 10px;
+  background: #ff9b4512;
+  padding: 7px 10px;
+  border-radius: 20px;
+}
+
+.personal-rate {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 5px 13px;
+}
+
+.personal-rate-number {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.personal-rate-number strong {
+  font-size: 34px;
+}
+
+.personal-rate-number span {
+  color: #888;
+  font-size: 11px;
+}
+
+.personal-rate-circle {
+  position: relative;
+  width: 112px;
+  height: 112px;
+}
+
+.personal-rate-circle svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.personal-rate-circle circle {
+  fill: none;
+  stroke-width: 9;
+}
+
+.rate-circle-background {
+  stroke: #303030;
+}
+
+.rate-circle-progress {
+  stroke: #ff9b45;
+  stroke-linecap: round;
+  transition: stroke-dasharray 0.3s ease;
+}
+
+.rate-circle-label {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.personal-summary-legend {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  padding-top: 14px;
+  border-top: 1px solid #292929;
+}
+
+.personal-summary-legend div {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #999;
+  font-size: 11px;
+}
+
+.personal-summary-legend strong {
+  margin-left: auto;
+  color: #eee;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.attended-dot {
+  background: #45cb91;
+}
+
+.absent-dot {
+  background: #ef7777;
+}
+
+.personal-summary-note {
+  color: #666;
+  font-size: 10px;
+  line-height: 1.6;
+  margin: 17px 0 0;
+}
+
+.personal-history-section {
+  padding: 21px;
+  background: #151515;
+  border: 1px solid #292929;
+  border-radius: 15px;
+}
+
+.personal-history-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 20px;
+}
+
+.personal-history-heading h2 {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.personal-history-heading p {
+  color: #777;
+  font-size: 11px;
+  margin: 0;
+}
+
+.personal-history-filter {
+  padding: 10px 13px;
+  background: #202020;
+  border: 1px solid #353535;
+  border-radius: 8px;
+  color: #ddd;
+  outline: none;
+  font-size: 10px;
+}
+
+.personal-history-filter option {
+  background: #202020;
+}
+
+.personal-history-table-wrapper {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.personal-history-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.personal-history-table th {
+  padding: 13px 12px;
+  color: #777;
+  font-size: 9px;
+  letter-spacing: 1px;
+  border-bottom: 1px solid #303030;
+}
+
+.personal-history-table td {
+  padding: 15px 12px;
+  color: #aaa;
+  font-size: 10px;
+  border-bottom: 1px solid #252525;
+}
+
+.personal-history-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.personal-history-table tbody tr:hover {
+  background: #ffffff04;
+}
+
+.history-class-name {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.history-class-name strong {
+  color: #eee;
+  font-size: 11px;
+}
+
+.history-class-icon {
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9b45;
+  background: #ff9b4512;
+  border-radius: 9px;
+}
+
+.personal-history-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.personal-history-status.present {
+  color: #45cb91;
+  background: #45cb9115;
+}
+
+.personal-history-status.absent {
+  color: #ef7777;
+  background: #ef777715;
+}
+
+.locked-record {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #777;
+  font-size: 10px;
+}
+
+.personal-history-empty {
+  text-align: center;
+  padding: 35px 10px;
+  color: #777;
+}
+
+.personal-history-empty svg {
+  color: #ff9b45;
+}
+
+.personal-history-empty h3 {
+  color: #eee;
+  font-size: 14px;
+}
+
+.personal-history-empty p {
+  font-size: 10px;
+}
+
+.upcoming-personal-session {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px;
+  margin-top: 17px;
+  background: #ff9b4509;
+  border: 1px solid #ff9b4520;
+  border-radius: 12px;
+}
+
+.upcoming-session-icon {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ff9b45;
+  background: #ff9b4515;
+  border-radius: 10px;
+}
+
+.upcoming-personal-session strong {
+  color: #eee;
+  font-size: 11px;
+}
+
+.upcoming-personal-session p {
+  color: #888;
+  font-size: 10px;
+  margin: 5px 0 0;
+}
+
+.attendance-success-message {
+  position: fixed;
+  right: 25px;
+  bottom: 25px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 14px 18px;
+  color: #45cb91;
+  background: #18251f;
+  border: 1px solid #45cb9140;
+  border-radius: 10px;
+  font-size: 11px;
+  box-shadow: 0 8px 25px #0005;
+}
+
+@media (max-width: 1100px) {
+  .personal-attendance-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .personal-attendance-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 650px) {
+  .personal-attendance-heading h1 {
+    font-size: 23px;
+  }
+
+  .personal-attendance-stats {
+    gap: 10px;
+  }
+
+  .personal-stat-card {
+    padding: 13px;
+    gap: 9px;
+  }
+
+  .personal-stat-icon {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+  }
+
+  .personal-stat-card h2 {
+    font-size: 20px;
+  }
+
+  .personal-history-section {
+    padding: 15px;
+  }
+
+  .personal-history-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .personal-history-filter {
+    width: 100%;
+  }
+
+  .today-attendance-card,
+  .personal-attendance-summary {
+    padding: 16px;
+  }
+}
+
+@media (max-width: 400px) {
+  .personal-attendance-stats {
+    grid-template-columns: 1fr;
+  }
+}

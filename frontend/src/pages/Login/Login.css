@@ -1,0 +1,141 @@
+.login-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: #15171d;
+}
+
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  padding: 34px;
+  border-radius: 18px;
+  background: #22252e;
+  border: 1px solid #30323b;
+  color: #fff;
+}
+
+.login-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: #ff650d;
+}
+
+.login-logo h1 {
+  margin: 0;
+  font-size: 26px;
+  color: #fff;
+}
+
+.login-logo h1 span {
+  color: #ff650d;
+}
+
+.login-subtitle {
+  margin: 8px 0 22px;
+  text-align: center;
+  color: #858894;
+  font-size: 14px;
+}
+
+.login-roles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 5px;
+  margin-bottom: 20px;
+  border-radius: 12px;
+  background: #1a1c23;
+}
+
+.login-roles button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #858894;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-roles button.active {
+  background: #ff650d;
+  color: #fff;
+}
+
+.login-field {
+  margin-bottom: 16px;
+}
+
+.login-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 13px;
+  color: #b5b8c2;
+}
+
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 14px;
+  border-radius: 10px;
+  background: #1a1c23;
+  border: 1px solid #30323b;
+  color: #858894;
+}
+
+.login-input:focus-within {
+  border-color: #ff650d;
+}
+
+.login-input input {
+  flex: 1;
+  padding: 12px 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #fff;
+  font-size: 14px;
+}
+
+.login-error {
+  margin-bottom: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: rgba(255, 70, 70, 0.12);
+  color: #ff6b6b;
+  font-size: 13px;
+}
+
+.login-submit {
+  width: 100%;
+  padding: 13px;
+  border: none;
+  border-radius: 10px;
+  background: #ff650d;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.login-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.login-note {
+  margin: 18px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: #6b6e7a;
+}

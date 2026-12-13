@@ -1,0 +1,81 @@
+
+.topbar {
+  min-height: 90px;
+  padding: 20px 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  border-bottom: 1px solid #292b34;
+  color: #ffffff;
+}
+
+.topbar-title h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.topbar-title p {
+  margin: 0;
+  color: #858894;
+  font-size: 13px;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #22252e;
+  color: #858894;
+  padding: 11px 14px;
+  border-radius: 8px;
+}
+
+.search-box input {
+  background: transparent;
+  border: none;
+  outline: none;
+  color: white;
+  width: 150px;
+}
+
+.notification-btn {
+  background: #22252e;
+  border: none;
+  color: white;
+  padding: 11px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.admin-profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: #ff650d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-profile h4 {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+
+.admin-profile span {
+  color: #858894;
+  font-size: 11px;
+}

@@ -47,7 +47,7 @@ function ClassesPage() {
   const [saving, setSaving] = useState(false)
   const [actionError, setActionError] = useState('')
 
-  const scheduledCount = classes.filter(item => item.status === 'SCHEDULED').length
+  const activeCount = classes.filter(item => item.status === 'ACTIVE').length
   const totalBookings = classes.reduce(
     (total, item) => total + Number(item.bookedCount || 0), 0
   )
@@ -232,7 +232,7 @@ function ClassesPage() {
               Edit
             </button>
 
-            {item.status === 'SCHEDULED' && (
+            {item.status === 'ACTIVE' && (
               <button
                 className="class-delete-btn"
                 onClick={() => {
@@ -283,8 +283,8 @@ function ClassesPage() {
             <CheckCircle size={22} />
           </div>
           <div>
-            <p>Scheduled Classes</p>
-            <h2>{scheduledCount}</h2>
+            <p>Active Classes</p>
+            <h2>{activeCount}</h2>
           </div>
         </div>
 
@@ -338,8 +338,7 @@ function ClassesPage() {
             className="class-filter"
           >
             <option value="All">All Status</option>
-            <option value="SCHEDULED">Scheduled</option>
-            <option value="COMPLETED">Completed</option>
+            <option value="ACTIVE">Active</option>
             <option value="CANCELLED">Cancelled</option>
           </select>
         </div>

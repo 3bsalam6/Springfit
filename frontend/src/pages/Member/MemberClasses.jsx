@@ -71,7 +71,7 @@ function MemberClasses() {
             const booked = Number(item.bookedCount || 0)
             const capacity = Number(item.capacity || 0)
             const isFull = booked >= capacity
-            const canBook = item.status === 'SCHEDULED' && !isFull
+            const canBook = item.status === 'ACTIVE' && !isFull
 
             return (
               <div className="class-card" key={item.id}>
@@ -130,7 +130,7 @@ function MemberClasses() {
                       ? 'Booking...'
                       : isFull
                         ? 'Full'
-                        : item.status !== 'SCHEDULED'
+                        : item.status !== 'ACTIVE'
                           ? item.status
                           : 'Book Spot'}
                   </button>

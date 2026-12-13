@@ -40,7 +40,7 @@ public class SecurityConfig {
                                 "/swagger-ui.html"
                         ).permitAll()
 
-                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasRole("MEMBER")
+                        .requestMatchers(HttpMethod.POST, "/api/bookings").hasAnyRole("MEMBER", "ADMIN", "COACH")
 
                         .requestMatchers(HttpMethod.GET, "/api/bookings").hasAnyRole("MEMBER", "ADMIN")
 

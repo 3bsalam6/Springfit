@@ -78,7 +78,7 @@ public class MembershipController {
     }
 
     @GetMapping("/user/{userId}/active")
-    @PreAuthorize("hasRole('ADMIN') or #userId == authentication.principal")
+    @PreAuthorize("hasAnyRole('ADMIN', 'COACH') or #userId == authentication.principal")
     @Operation(summary = "Check if user has an active membership")
     @ApiResponses({
             @ApiResponse(responseCode = "200", description = "Membership status retrieved successfully"),

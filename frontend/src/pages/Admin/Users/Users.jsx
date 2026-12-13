@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import {
   Search, Plus, Eye, Trash2, X,
-  Users, UserCheck, UserX, ShieldCheck, Mail
+  Users, UserCheck, UserX, ShieldCheck, Mail, CreditCard
 } from 'lucide-react'
 import { usersService } from '../../../services/usersService'
+import { plansService } from '../../../services/plansService'
+import { subscriptionsService } from '../../../services/subscriptionsService'
 import { useFetch } from '../../../hooks/useFetch'
 import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Users.css'
@@ -11,7 +13,9 @@ import './Users.css'
 const emptyForm = {
   fullName: '',
   email: '',
-  password: ''
+  password: '',
+  role: 'MEMBER',
+  planId: ''
 }
 
 function UsersPage() {
@@ -21,6 +25,9 @@ function UsersPage() {
     error,
     reload
   } = useFetch(usersService.getAll)
+  const plansState = useFetch(plansService.getAll)
+
+  const activePlans = plansState.data.filter(p => p.active)
 
   const [search, setSearch] = useState('')
   const [roleFilter, setRoleFilter] = useState('All')
@@ -28,6 +35,7 @@ function UsersPage() {
   const [modalType, setModalType] = useState(null)
   const [selectedUser, setSelectedUser] = useState(null)
   const [formData, setFormData] = useState(emptyForm)
+  const [assignPlanId, setAssignPlanId] = useState('')
   const [errors, setErrors] = useState({})
   const [deleteId, setDeleteId] = useState(null)
 
@@ -68,6 +76,13 @@ function UsersPage() {
     setModalType('view')
   }
 
+  const openPlanModal = (user) => {
+    setSelectedUser(user)
+    setAssignPlanId(activePlans[0] ? String(activePlans[0].id) : '')
+    setActionError('')
+    setModalType('plan')
+  }
+
   const handleInputChange = (e) => {
     const { name, value } = e.target
     setFormData(prev => ({ ...prev, [name]: value }))
@@ -97,14 +112,43 @@ function UsersPage() {
     setActionError('')
 
     try {
-      await usersService.create({
+      const created = await usersService.create({
         fullName: formData.fullName.trim(),
         email: formData.email.trim(),
-        password: formData.password
+        password: formData.password,
+        role: formData.role
       })
+
+      if (formData.planId) {
+        await subscriptionsService.subscribe({
+          userId: created.id,
+          planId: Number(formData.planId)
+        })
+      }
+
       closeModal()
       setFormData(emptyForm)
       await reload()
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleAssignPlan = async (e) => {
+    e.preventDefault()
+    if (!selectedUser || !assignPlanId) return
+
+    setSaving(true)
+    setActionError('')
+
+    try {
+      await subscriptionsService.subscribe({
+        userId: selectedUser.id,
+        planId: Number(assignPlanId)
+      })
+      closeModal()
     } catch (err) {
       setActionError(err.message)
     } finally {
@@ -191,6 +235,14 @@ function UsersPage() {
             </button>
 
             <button
+              title="Assign Membership Plan"
+              className="edit-action"
+              onClick={() => openPlanModal(user)}
+            >
+              <CreditCard size={17} />
+            </button>
+
+            <button
               title="Delete"
               className="delete-action"
               onClick={() => {
@@ -212,12 +264,12 @@ function UsersPage() {
       <div className="users-header">
         <div>
           <h1>Users Management</h1>
-          <p>Manage all registered SpringFit accounts</p>
+          <p>Manage Admin, Coach, and Trainee accounts</p>
         </div>
 
         <button className="add-user-btn" onClick={openAddModal}>
           <Plus size={18} />
-          Register Member
+          Add New User
         </button>
       </div>
 
@@ -275,7 +327,7 @@ function UsersPage() {
           onChange={e => setRoleFilter(e.target.value)}
         >
           <option value="All">All Roles</option>
-          <option value="MEMBER">Member</option>
+          <option value="MEMBER">Trainee (Member)</option>
           <option value="COACH">Coach</option>
           <option value="ADMIN">Admin</option>
         </select>
@@ -304,8 +356,8 @@ function UsersPage() {
 
             <div className="modal-header">
               <div>
-                <h2>Register Member</h2>
-                <p>Creates a new MEMBER account via Auth API</p>
+                <h2>Add New User</h2>
+                <p>Choose account role and optional membership plan</p>
               </div>
               <button className="modal-close" onClick={closeModal}>
                 <X />
@@ -351,6 +403,39 @@ function UsersPage() {
                 {errors.password && <small>{errors.password}</small>}
               </div>
 
+              <div className="form-row">
+                <div className="form-group">
+                  <label htmlFor="member-role">Account Role</label>
+                  <select
+                    id="member-role"
+                    name="role"
+                    value={formData.role}
+                    onChange={handleInputChange}
+                  >
+                    <option value="MEMBER">Trainee (MEMBER)</option>
+                    <option value="COACH">Coach (COACH)</option>
+                    <option value="ADMIN">Admin (ADMIN)</option>
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="member-plan">Membership Plan (Optional)</label>
+                  <select
+                    id="member-plan"
+                    name="planId"
+                    value={formData.planId}
+                    onChange={handleInputChange}
+                  >
+                    <option value="">No plan yet</option>
+                    {activePlans.map(plan => (
+                      <option key={plan.id} value={plan.id}>
+                        {plan.name} - {Number(plan.price).toLocaleString()} EGP
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               {actionError && (
                 <div className="form-group">
                   <small>{actionError}</small>
@@ -362,7 +447,59 @@ function UsersPage() {
                   Cancel
                 </button>
                 <button type="submit" className="save-btn" disabled={saving}>
-                  {saving ? 'Registering...' : 'Register Member'}
+                  {saving ? 'Creating...' : 'Create User'}
+                </button>
+              </div>
+            </form>
+
+          </div>
+        </div>
+      )}
+
+      {modalType === 'plan' && selectedUser && (
+        <div className="users-modal-overlay" onClick={closeModal}>
+          <div className="users-modal" onClick={e => e.stopPropagation()}>
+
+            <div className="modal-header">
+              <div>
+                <h2>Assign Membership Plan</h2>
+                <p>Subscribe {selectedUser.fullName} to an active plan</p>
+              </div>
+              <button className="modal-close" onClick={closeModal}>
+                <X />
+              </button>
+            </div>
+
+            <form onSubmit={handleAssignPlan}>
+              <div className="form-group">
+                <label htmlFor="assign-plan">Select Active Plan</label>
+                <select
+                  id="assign-plan"
+                  value={assignPlanId}
+                  onChange={e => setAssignPlanId(e.target.value)}
+                  required
+                >
+                  <option value="">Choose a plan</option>
+                  {activePlans.map(plan => (
+                    <option key={plan.id} value={plan.id}>
+                      {plan.name} - {Number(plan.price).toLocaleString()} EGP ({plan.durationInDays} days)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {actionError && (
+                <div className="form-group">
+                  <small>{actionError}</small>
+                </div>
+              )}
+
+              <div className="modal-actions">
+                <button type="button" className="cancel-btn" onClick={closeModal}>
+                  Cancel
+                </button>
+                <button type="submit" className="save-btn" disabled={saving || !assignPlanId}>
+                  {saving ? 'Subscribing...' : 'Assign Plan'}
                 </button>
               </div>
             </form>
@@ -424,6 +561,13 @@ function UsersPage() {
             <div className="modal-actions">
               <button className="cancel-btn" onClick={closeModal}>
                 Close
+              </button>
+              <button
+                className="save-btn"
+                onClick={() => openPlanModal(selectedUser)}
+              >
+                <CreditCard size={16} />
+                Assign Plan
               </button>
             </div>
 

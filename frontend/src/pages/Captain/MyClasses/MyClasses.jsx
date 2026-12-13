@@ -20,7 +20,7 @@ import { useFetch } from '../../../hooks/useFetch'
 import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './MyClasses.css'
 
-const filters = ['All', 'SCHEDULED', 'COMPLETED', 'CANCELLED']
+const filters = ['All', 'ACTIVE', 'CANCELLED']
 const colors = ['orange', 'blue', 'purple']
 
 const emptyForm = {
@@ -84,14 +84,14 @@ function MyClasses() {
     })
   }, [classes, searchTerm, activeFilter])
 
-  const scheduledCount = classes.filter((item) => item.status === 'SCHEDULED').length
-  const completedCount = classes.filter((item) => item.status === 'COMPLETED').length
+  const activeCount = classes.filter((item) => item.status === 'ACTIVE').length
+  const cancelledCount = classes.filter((item) => item.status === 'CANCELLED').length
   const totalBooked = classes
-    .filter((item) => item.status === 'SCHEDULED')
+    .filter((item) => item.status === 'ACTIVE')
     .reduce((total, item) => total + Number(item.bookedCount || 0), 0)
 
   const getStatusIcon = (status) => {
-    if (status === 'SCHEDULED' || status === 'COMPLETED') return <CheckCircle2 size={15} />
+    if (status === 'ACTIVE') return <CheckCircle2 size={15} />
     return <XCircle size={15} />
   }
 
@@ -277,8 +277,8 @@ function MyClasses() {
             <Activity size={21} />
           </div>
           <div>
-            <span>Scheduled</span>
-            <h2>{scheduledCount}</h2>
+            <span>Active</span>
+            <h2>{activeCount}</h2>
             <p>Open for booking</p>
           </div>
         </div>
@@ -290,18 +290,18 @@ function MyClasses() {
           <div>
             <span>Booked Spots</span>
             <h2>{totalBooked}</h2>
-            <p>Across scheduled classes</p>
+            <p>Across active classes</p>
           </div>
         </div>
 
         <div className="classes-stat-card">
           <div className="classes-stat-icon yellow">
-            <CheckCircle2 size={21} />
+            <XCircle size={21} />
           </div>
           <div>
-            <span>Completed</span>
-            <h2>{completedCount}</h2>
-            <p>Finished sessions</p>
+            <span>Cancelled</span>
+            <h2>{cancelledCount}</h2>
+            <p>Cancelled sessions</p>
           </div>
         </div>
       </div>

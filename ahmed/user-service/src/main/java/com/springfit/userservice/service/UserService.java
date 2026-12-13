@@ -1,6 +1,7 @@
 package com.springfit.userservice.service;
 
 import com.springfit.userservice.dto.AuthResponse;
+import com.springfit.userservice.dto.CreateUserRequest;
 import com.springfit.userservice.dto.LoginRequest;
 import com.springfit.userservice.dto.RegisterRequest;
 import com.springfit.userservice.dto.UserResponse;
@@ -30,20 +31,29 @@ public class UserService {
 
     // Rule 1: Email must be unique; public registration always assigns MEMBER role.
     public AuthResponse register(RegisterRequest request) {
-        String email = request.email().trim().toLowerCase();
+        User saved = createUserEntity(request.fullName(), request.email(), request.password(), Role.MEMBER);
+        return new AuthResponse(jwtUtil.generateToken(saved), UserResponse.from(saved));
+    }
+
+    public UserResponse createUser(CreateUserRequest request) {
+        User saved = createUserEntity(request.fullName(), request.email(), request.password(), request.role());
+        return UserResponse.from(saved);
+    }
+
+    private User createUserEntity(String fullName, String rawEmail, String rawPassword, Role role) {
+        String email = rawEmail.trim().toLowerCase();
         if (userRepository.existsByEmailIgnoreCase(email)) {
             throw new ApiException(HttpStatus.CONFLICT, "Email is already registered");
         }
 
         User user = new User(
-                request.fullName().trim(),
+                fullName.trim(),
                 email,
-                passwordEncoder.encode(request.password()),
-                Role.MEMBER
+                passwordEncoder.encode(rawPassword),
+                role
         );
 
-        User saved = userRepository.save(user);
-        return new AuthResponse(jwtUtil.generateToken(saved), UserResponse.from(saved));
+        return userRepository.save(user);
     }
 
     // Rule 2: Only active accounts can log in; password is verified via BCrypt.
@@ -67,6 +77,10 @@ public class UserService {
 
     public List<UserResponse> getAllUsers() {
         return userRepository.findAll().stream().map(UserResponse::from).toList();
+    }
+
+    public List<UserResponse> getMembers() {
+        return userRepository.findByRole(Role.MEMBER).stream().map(UserResponse::from).toList();
     }
 
     // Rule 3: Admin cannot delete themselves or the last active ADMIN.

@@ -34,6 +34,12 @@ public class BookingController {
                 .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority()));
     }
 
+    private boolean isAdminOrCoach(Authentication authentication) {
+        return authentication.getAuthorities().stream()
+                .anyMatch(authority -> "ROLE_ADMIN".equals(authority.getAuthority())
+                        || "ROLE_COACH".equals(authority.getAuthority()));
+    }
+
     private String extractToken(Authentication authentication) {
         return authentication.getCredentials() != null ? authentication.getCredentials().toString() : null;
     }
@@ -57,6 +63,7 @@ public class BookingController {
             @ApiResponse(responseCode = "201", description = "Booking created successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request"),
             @ApiResponse(responseCode = "401", description = "Unauthorized"),
+            @ApiResponse(responseCode = "403", description = "Access denied"),
             @ApiResponse(responseCode = "404", description = "Class not found"),
             @ApiResponse(responseCode = "409", description = "Booking conflict"),
             @ApiResponse(responseCode = "500", description = "Internal server error")
@@ -66,7 +73,17 @@ public class BookingController {
             Authentication authentication,
             @Valid @RequestBody BookingRequest bookingreq) {
 
-        Booking savedBooking = bookingService.createBooking(userId, bookingreq.getClassId(), extractToken(authentication));
+        Long targetUserId = userId;
+        if (bookingreq.getUserId() != null && !bookingreq.getUserId().equals(userId)) {
+            if (!isAdminOrCoach(authentication)) {
+                throw new ApiException("You can only create bookings for yourself", HttpStatus.FORBIDDEN);
+            }
+            targetUserId = bookingreq.getUserId();
+        } else if (isAdminOrCoach(authentication) && bookingreq.getUserId() == null) {
+            throw new ApiException("userId is required when booking on behalf of a member", HttpStatus.BAD_REQUEST);
+        }
+
+        Booking savedBooking = bookingService.createBooking(targetUserId, bookingreq.getClassId(), extractToken(authentication));
 
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(savedBooking));
     }

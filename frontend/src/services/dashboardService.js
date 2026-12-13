@@ -14,17 +14,17 @@ export const dashboardService = {
 
     const activeUsers = users.filter((u) => u.active).length
     const activeSubscriptions = subscriptions.filter((s) => s.status === 'ACTIVE').length
-    const scheduledClasses = (classes || []).filter((c) => c.status === 'SCHEDULED').length
+    const activeClasses = (classes || []).filter((c) => c.status === 'ACTIVE').length
     const confirmedBookings = (bookings || []).filter((b) => b.status === 'CONFIRMED').length
 
     return {
       totalUsers: users.length,
       activeUsers,
       activeSubscriptions,
-      scheduledClasses,
+      scheduledClasses: activeClasses,
       confirmedBookings,
       totalBookings: (bookings || []).length,
-      classesByStatus: ['SCHEDULED', 'COMPLETED', 'CANCELLED'].map((status) => ({
+      classesByStatus: ['ACTIVE', 'CANCELLED'].map((status) => ({
         name: status,
         count: (classes || []).filter((c) => c.status === status).length
       }))
@@ -37,8 +37,8 @@ export const dashboardService = {
       myClasses.map((c) => bookingsService.getByClass(c.id).catch(() => []))
     )
 
-    const scheduledClasses = myClasses.filter((c) => c.status === 'SCHEDULED')
-    const completedClasses = myClasses.filter((c) => c.status === 'COMPLETED')
+    const activeClasses = myClasses.filter((c) => c.status === 'ACTIVE')
+    const cancelledClasses = myClasses.filter((c) => c.status === 'CANCELLED')
     const totalBooked = myClasses.reduce((sum, c) => sum + Number(c.bookedCount || 0), 0)
     const confirmedBookings = bookingLists
       .flat()
@@ -46,11 +46,11 @@ export const dashboardService = {
 
     return {
       totalClasses: myClasses.length,
-      scheduledCount: scheduledClasses.length,
-      completedSessions: completedClasses.length,
+      scheduledCount: activeClasses.length,
+      cancelledCount: cancelledClasses.length,
       activeMembers: totalBooked,
       confirmedBookings,
-      todayClasses: scheduledClasses
+      todayClasses: activeClasses
     }
   }
 }

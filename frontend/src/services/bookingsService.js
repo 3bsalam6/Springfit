@@ -9,7 +9,8 @@ export const bookingsService = {
 
   getByClass: (classId) => api.get(`${BASE}/class/${classId}`),
 
-  create: (classId) => api.post(BASE, { classId }),
+  create: (classId, userId) =>
+    api.post(BASE, userId ? { classId, userId } : { classId }),
 
   cancel: (id) => api.patch(`${BASE}/${id}/cancel`)
 }

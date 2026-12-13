@@ -23,7 +23,7 @@ import './Dashboard.css'
 const statsConfig = [
   { key: 'totalClasses', title: 'Total Classes', note: 'Created by you', icon: Dumbbell, type: 'lime' },
   { key: 'activeMembers', title: 'Booked Spots', note: 'Across your classes', icon: Users, type: 'blue' },
-  { key: 'completedSessions', title: 'Completed Classes', note: 'Finished sessions', icon: CheckCircle2, type: 'lime' },
+  { key: 'cancelledCount', title: 'Cancelled Classes', note: 'Cancelled sessions', icon: CheckCircle2, type: 'lime' },
   { key: 'confirmedBookings', title: 'Confirmed Bookings', note: 'Active reservations', icon: ClipboardList, type: 'yellow' }
 ]
 

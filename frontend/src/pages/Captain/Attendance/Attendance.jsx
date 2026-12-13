@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react'
-import { CalendarDays, Users, Dumbbell, CheckCircle2, XCircle } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { CalendarDays, Users, Dumbbell, CheckCircle2, XCircle, Plus, X } from 'lucide-react'
 import { useAuth } from '../../../context/AuthContext'
 import { classesService } from '../../../services/classesService'
 import { bookingsService } from '../../../services/bookingsService'
+import { usersService } from '../../../services/usersService'
 import { useFetch } from '../../../hooks/useFetch'
 import { LoadingState, ErrorState } from '../../../components/StatusMessage'
 import './Attendance.css'
@@ -29,6 +30,7 @@ function Attendance() {
     [coachId]
   )
   const { data: myClasses, loading, error, reload } = useFetch(fetchMine)
+  const membersState = useFetch(usersService.getMembers)
 
   const [selectedClassId, setSelectedClassId] = useState('')
   const activeClassId = selectedClassId || (myClasses[0] ? String(myClasses[0].id) : '')
@@ -38,6 +40,23 @@ function Attendance() {
     items: [],
     error: ''
   })
+
+  const [showBookModal, setShowBookModal] = useState(false)
+  const [memberId, setMemberId] = useState('')
+  const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState('')
+
+  const loadBookings = useCallback((classId) => {
+    if (!classId) return
+    bookingsService
+      .getByClass(classId)
+      .then((res) => {
+        setBookingsState({ classId, items: res || [], error: '' })
+      })
+      .catch((err) => {
+        setBookingsState({ classId, items: [], error: err.message })
+      })
+  }, [])
 
   useEffect(() => {
     if (!activeClassId) return
@@ -61,6 +80,30 @@ function Attendance() {
     }
   }, [activeClassId])
 
+  const memberMap = useMemo(
+    () => new Map(membersState.data.map(m => [m.id, m])),
+    [membersState.data]
+  )
+
+  const handleRegisterMember = async (e) => {
+    e.preventDefault()
+    if (!activeClassId || !memberId) return
+
+    setSaving(true)
+    setActionError('')
+    try {
+      await bookingsService.create(Number(activeClassId), Number(memberId))
+      setShowBookModal(false)
+      setMemberId('')
+      await reload()
+      loadBookings(activeClassId)
+    } catch (err) {
+      setActionError(err.message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
   if (loading) return <LoadingState text="Loading your classes..." />
   if (error) return <ErrorState message={error} onRetry={reload} />
 
@@ -80,104 +123,156 @@ function Attendance() {
             CAPTAIN WORKSPACE
           </span>
           <h1>Class Bookings Roster</h1>
-          <p>Inspect live reservations per class via Booking Service.</p>
+          <p>Inspect live reservations and register trainees into your classes.</p>
         </div>
 
-        <select
-          value={activeClassId}
-          onChange={e => setSelectedClassId(e.target.value)}
-          style={{
-            padding: '10px 14px',
-            borderRadius: 10,
-            background: '#22252e',
-            color: '#fff',
-            border: '1px solid #3a3d47'
-          }}
-        >
-          {myClasses.map(cls => (
-            <option key={cls.id} value={cls.id}>
-              {cls.name} ({formatDateTime(cls.startTime)})
-            </option>
-          ))}
-        </select>
+        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+          <select
+            className="personal-history-filter"
+            value={activeClassId}
+            onChange={e => setSelectedClassId(e.target.value)}
+          >
+            {myClasses.map(cls => (
+              <option key={cls.id} value={cls.id}>
+                {cls.name} ({formatDateTime(cls.startTime)})
+              </option>
+            ))}
+          </select>
+
+          {myClasses.length > 0 && selectedClass?.status === 'ACTIVE' && (
+            <button
+              className="personal-checkin-btn"
+              style={{ width: 'auto', padding: '11px 18px', marginTop: 0 }}
+              onClick={() => {
+                setActionError('')
+                setMemberId('')
+                setShowBookModal(true)
+              }}
+            >
+              <Plus size={17} />
+              Register Trainee
+            </button>
+          )}
+        </div>
       </div>
 
       {myClasses.length === 0 ? (
-        <div className="attendance-history-panel">
-          <p style={{ color: '#9ca3af', padding: 16 }}>
-            You haven&apos;t created any classes yet. Create one in My Classes to view its bookings.
-          </p>
+        <div className="personal-history-section">
+          <div className="personal-history-empty">
+            <Dumbbell size={32} />
+            <h3>No Classes Yet</h3>
+            <p>Create a class in My Classes to inspect its bookings.</p>
+          </div>
         </div>
       ) : (
         <>
-          <div className="attendance-stats-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 16, marginBottom: 24 }}>
-            <div className="captain-stat-card">
-              <div className="stat-card-top">
+          <div className="personal-attendance-stats">
+            <div className="personal-stat-card">
+              <div className="personal-stat-icon orange">
+                <Dumbbell size={20} />
+              </div>
+              <div>
                 <span>Selected Class</span>
-                <Dumbbell size={18} />
+                <h2>{selectedClass?.name}</h2>
+                <p>{selectedClass?.bookedCount}/{selectedClass?.capacity} capacity</p>
               </div>
-              <h3>{selectedClass?.name}</h3>
             </div>
 
-            <div className="captain-stat-card">
-              <div className="stat-card-top">
+            <div className="personal-stat-card">
+              <div className="personal-stat-icon purple">
+                <Users size={20} />
+              </div>
+              <div>
                 <span>Total Bookings</span>
-                <Users size={18} />
+                <h2>{bookings.length}</h2>
+                <p>Recorded reservations</p>
               </div>
-              <h3>{bookings.length}</h3>
             </div>
 
-            <div className="captain-stat-card">
-              <div className="stat-card-top">
+            <div className="personal-stat-card">
+              <div className="personal-stat-icon green">
+                <CheckCircle2 size={20} />
+              </div>
+              <div>
                 <span>Confirmed</span>
-                <CheckCircle2 size={18} />
+                <h2>{confirmedCount}</h2>
+                <p>Active spots</p>
               </div>
-              <h3>{confirmedCount}</h3>
             </div>
 
-            <div className="captain-stat-card">
-              <div className="stat-card-top">
-                <span>Cancelled</span>
-                <XCircle size={18} />
+            <div className="personal-stat-card">
+              <div className="personal-stat-icon red">
+                <XCircle size={20} />
               </div>
-              <h3>{cancelledCount}</h3>
+              <div>
+                <span>Cancelled</span>
+                <h2>{cancelledCount}</h2>
+                <p>Released spots</p>
+              </div>
             </div>
           </div>
 
-          <div className="attendance-history-panel">
+          <div className="personal-history-section">
+            <div className="personal-history-heading">
+              <div>
+                <h2>Bookings List</h2>
+                <p>Trainees registered for {selectedClass?.name}</p>
+              </div>
+            </div>
+
             {bookingsLoading && <LoadingState text="Loading class bookings..." />}
             {bookingsError && <ErrorState message={bookingsError} />}
 
             {!bookingsLoading && !bookingsError && (
               bookings.length === 0 ? (
-                <p style={{ color: '#9ca3af', padding: 16 }}>
-                  No bookings found for this class yet.
-                </p>
+                <div className="personal-history-empty">
+                  <Users size={30} />
+                  <h3>No Bookings Found</h3>
+                  <p>No members have booked this class yet.</p>
+                </div>
               ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+                <div className="personal-history-table-wrapper">
+                  <table className="personal-history-table">
                     <thead>
-                      <tr style={{ textAlign: 'left', borderBottom: '1px solid #30323b', color: '#9ca3af' }}>
-                        <th style={{ padding: 12 }}>Booking ID</th>
-                        <th style={{ padding: 12 }}>Member ID</th>
-                        <th style={{ padding: 12 }}>Status</th>
-                        <th style={{ padding: 12 }}>Booked At</th>
-                        <th style={{ padding: 12 }}>Cancelled At</th>
+                      <tr>
+                        <th>Booking</th>
+                        <th>Trainee</th>
+                        <th>Status</th>
+                        <th>Booked At</th>
+                        <th>Cancelled At</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {bookings.map(b => (
-                        <tr key={b.id} style={{ borderBottom: '1px solid #262933' }}>
-                          <td style={{ padding: 12 }}>#{b.id}</td>
-                          <td style={{ padding: 12 }}>Member #{b.userId}</td>
-                          <td style={{ padding: 12 }}>{b.status}</td>
-                          <td style={{ padding: 12 }}>
-                            <CalendarDays size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
-                            {formatDateTime(b.createdAt)}
-                          </td>
-                          <td style={{ padding: 12 }}>{b.cancelledAt ? formatDateTime(b.cancelledAt) : '-'}</td>
-                        </tr>
-                      ))}
+                      {bookings.map(b => {
+                        const member = memberMap.get(b.userId)
+                        return (
+                          <tr key={b.id}>
+                            <td>
+                              <div className="history-class-name">
+                                <div className="history-class-icon">
+                                  <Dumbbell size={16} />
+                                </div>
+                                <strong>Booking #{b.id}</strong>
+                              </div>
+                            </td>
+                            <td>{member ? `${member.fullName} (#${b.userId})` : `Member #${b.userId}`}</td>
+                            <td>
+                              <span
+                                className={`personal-history-status ${
+                                  b.status === 'CONFIRMED' ? 'present' : 'absent'
+                                }`}
+                              >
+                                {b.status}
+                              </span>
+                            </td>
+                            <td>
+                              <CalendarDays size={14} style={{ verticalAlign: 'middle', marginRight: 6 }} />
+                              {formatDateTime(b.createdAt)}
+                            </td>
+                            <td>{b.cancelledAt ? formatDateTime(b.cancelledAt) : '-'}</td>
+                          </tr>
+                        )
+                      })}
                     </tbody>
                   </table>
                 </div>
@@ -185,6 +280,76 @@ function Attendance() {
             )}
           </div>
         </>
+      )}
+
+      {showBookModal && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.65)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}
+          onClick={() => setShowBookModal(false)}
+        >
+          <div
+            style={{
+              background: '#1c1f27',
+              padding: 24,
+              borderRadius: 16,
+              width: '100%',
+              maxWidth: 440,
+              border: '1px solid #2e323d',
+              color: '#fff'
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+              <div>
+                <h2 style={{ margin: 0, fontSize: 20 }}>Register Trainee</h2>
+                <p style={{ margin: '4px 0 0', fontSize: 13, color: '#9ca3af' }}>
+                  Book a member into {selectedClass?.name}
+                </p>
+              </div>
+              <button
+                onClick={() => setShowBookModal(false)}
+                style={{ background: 'transparent', border: 'none', color: '#9ca3af', cursor: 'pointer' }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={handleRegisterMember} style={{ display: 'grid', gap: 14 }}>
+              <select
+                value={memberId}
+                onChange={e => setMemberId(e.target.value)}
+                required
+                style={{ padding: 12, borderRadius: 10, background: '#14171f', color: '#fff', border: '1px solid #303440' }}
+              >
+                <option value="">Choose a trainee (MEMBER)</option>
+                {membersState.data.map(m => (
+                  <option key={m.id} value={m.id}>
+                    {m.fullName} ({m.email})
+                  </option>
+                ))}
+              </select>
+
+              {actionError && <small style={{ color: '#ff6b6b' }}>{actionError}</small>}
+
+              <button
+                type="submit"
+                className="personal-checkin-btn"
+                disabled={saving || !memberId}
+                style={{ marginTop: 4 }}
+              >
+                {saving ? 'Registering...' : 'Confirm Booking'}
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   )

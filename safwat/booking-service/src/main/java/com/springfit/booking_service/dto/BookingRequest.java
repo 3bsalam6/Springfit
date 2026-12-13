@@ -16,11 +16,26 @@ public class BookingRequest {
     @Positive(message = "ClassId must be positive")
     private Long classId;
 
+    @Schema(
+            description = "Optional target member user ID (for ADMIN or COACH booking on behalf of a member)",
+            example = "3"
+    )
+    @Positive(message = "UserId must be positive")
+    private Long userId;
+
     public Long getClassId() {
         return classId;
     }
 
     public void setClassId(Long classId) {
         this.classId = classId;
+    }
+
+    public Long getUserId() {
+        return userId;
+    }
+
+    public void setUserId(Long userId) {
+        this.userId = userId;
     }
 }

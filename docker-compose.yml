@@ -37,13 +37,13 @@ services:
     restart: "no"
 
   eureka-server:
-    build: ./extras/eureka-server
+    build: ./eureka-server
     container_name: springfit-eureka
     ports:
       - "8761:8761"
 
   user-service:
-    build: ./ahmed/user-service
+    build: ./user-service
     container_name: springfit-user-service
     depends_on:
       sqlserver-init:
@@ -61,7 +61,7 @@ services:
       JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
 
   membership-service:
-    build: ./abdo/membership-service
+    build: ./membership-service
     container_name: springfit-membership-service
     depends_on:
       sqlserver-init:
@@ -79,7 +79,7 @@ services:
       JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
 
   class-service:
-    build: ./adham/class-service
+    build: ./class-service
     container_name: springfit-class-service
     depends_on:
       sqlserver-init:
@@ -97,7 +97,7 @@ services:
       JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
 
   booking-service:
-    build: ./safwat/booking-service
+    build: ./booking-service
     container_name: springfit-booking-service
     depends_on:
       sqlserver-init:
@@ -115,7 +115,7 @@ services:
       JWT_SECRET: "SpringfitSuperSecretJwtKeyForSwe2Project2026MustBeAtLeast256BitsLong"
 
   api-gateway:
-    build: ./extras/api-gateway
+    build: ./api-gateway
     container_name: springfit-api-gateway
     depends_on:
       eureka-server:
